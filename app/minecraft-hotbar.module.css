@@ -1,0 +1,47 @@
+.scene {
+  padding: clamp(32px,4vw,52px) 0 max(4px,env(safe-area-inset-bottom));
+  overflow: clip;
+}
+.hud {
+  position: relative;
+  width: min(96%,848px);
+  aspect-ratio: 212 / 22;
+  margin-inline: auto;
+  background: url("/hotbar/hud.png") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  container-type: inline-size;
+}
+.hud a {
+  position: absolute;
+  bottom: 4.545%;
+  width: 9.434%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.hud a img { width: 80%; image-rendering: pixelated; }
+.hud a:is([data-active=true],:focus-visible)::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  background: url("/hotbar/selection.png") center / contain;
+  pointer-events: none;
+}
+.hud a span {
+  display: none;
+  position: absolute;
+  white-space: nowrap;
+  bottom: 115%;
+  padding: 2px 5px;
+  color: white;
+  background: #150920ed;
+  border: 2px solid #573482;
+  font: 400 clamp(12px,2.8cqw,20px)/1.25 var(--heading);
+  text-shadow: 2px 2px #342a32;
+}
+.hud a:is(:hover,:focus-visible) span { display: block; }
+.hud a:nth-child(9) span { right: 0; }
+.hud a:last-child span { left: 0; }
+@media (min-width: 1000px) {
+  .hud { left: max(-60px, calc((848px - 100vw) / 2)); }
+}

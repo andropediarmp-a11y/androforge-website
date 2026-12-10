@@ -1,0 +1,167 @@
+@font-face {
+  font-family: "Plaque Numerals";
+  src: url("/fonts/silkscreen.ttf") format("truetype");
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
+.section {
+  width: min(74%, var(--plaque-max-width, 1200px));
+  margin: clamp(28px, 6vw, 92px) auto clamp(24px, 5vw, 70px);
+  scroll-margin-top: 84px;
+  container-type: inline-size;
+}
+
+.board {
+  --edge: var(--plaque-edge, clamp(16px, 3.8cqw, 46px));
+  position: relative;
+  isolation: isolate;
+}
+
+.art { position: absolute; inset: 0; pointer-events: none; z-index: -1; }
+.art > div, .itemFrame { position: absolute; background-size: 100% 100%; }
+.art > div { background-repeat: no-repeat; }
+
+.art .surface {
+  inset: calc(1.35 * var(--edge)) calc(1.8 * var(--edge)) calc(1.5 * var(--edge));
+  background: #271f1c url("/about-plaque/charcoal.webp") repeat center / min(560px, 85cqw) auto;
+  box-shadow: inset 0 0 26px #140e0be6, 0 10px 15px #0b0908a8;
+}
+
+.art .top, .art .bottom {
+  inset-inline: calc(2.25 * var(--edge));
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+.top { top: calc(1.1 * var(--edge)); height: calc(1.15 * var(--edge)); background-image: url("/about-plaque/top.webp"); }
+.bottom { bottom: calc(.64 * var(--edge)); height: calc(1.3 * var(--edge)); background-image: url("/about-plaque/bottom.webp"); }
+
+.art .leftEdge, .art .rightEdge {
+  top: calc(1.7 * var(--edge));
+  bottom: calc(1.77 * var(--edge));
+  width: calc(.83 * var(--edge));
+  background-repeat: repeat-y;
+  background-size: 100% auto;
+}
+.leftEdge { left: calc(1.67 * var(--edge)); background-image: url("/about-plaque/left-edge.webp"); }
+.rightEdge { right: calc(1.67 * var(--edge)); background-image: url("/about-plaque/right-edge.webp"); }
+
+.topLeft, .topRight { top: calc(.77 * var(--edge)); width: calc(3.11 * var(--edge)); height: calc(1.8 * var(--edge)); }
+.topLeft { left: 0; background-image: url("/about-plaque/cap-left.webp"); }
+.topRight { right: 0; background-image: url("/about-plaque/cap-right.webp"); }
+
+.bottomLeft, .bottomRight { bottom: calc(.74 * var(--edge)); width: calc(2.73 * var(--edge)); height: calc(2.96 * var(--edge)); }
+.bottomLeft { left: calc(.72 * var(--edge)); background-image: url("/about-plaque/base-left.webp"); }
+.bottomRight { right: calc(.72 * var(--edge)); background-image: url("/about-plaque/base-right.webp"); }
+
+.itemFrame, .ember {
+  left: 50%;
+  width: min(50%, calc(11.22 * var(--edge)));
+  transform: translateX(-50%);
+  height: auto;
+}
+.itemFrame { top: 0; }
+.ember { bottom: 0; aspect-ratio: 516 / 104; background-image: url("/about-plaque/ember.webp"); }
+
+.vinesLeft, .vinesRight {
+  top: calc(1.26 * var(--edge));
+  transform-origin: top center;
+}
+.vinesLeft { left: calc(2.31 * var(--edge)); width: calc(1.67 * var(--edge)); height: calc(3.85 * var(--edge)); background-image: url("/about-plaque/vine-left.webp"); }
+.vinesRight { right: calc(1.9 * var(--edge)); width: calc(1.11 * var(--edge)); height: calc(3.35 * var(--edge)); background-image: url("/about-plaque/vine-right.webp"); }
+.trailLeft, .trailRight { bottom: calc(-.18 * var(--edge)); height: calc(2.76 * var(--edge)); transform-origin: top center; }
+.trailLeft { left: calc(2.98 * var(--edge)); width: calc(1.13 * var(--edge)); background-image: url("/about-plaque/trail-left.webp"); }
+.trailRight { right: calc(2.68 * var(--edge)); width: calc(1.28 * var(--edge)); background-image: url("/about-plaque/trail-right.webp"); }
+
+.lanternLeft, .lanternRight {
+  top: calc(2.48 * var(--edge));
+  width: calc(1.46 * var(--edge));
+  height: calc(3.28 * var(--edge));
+  transform-origin: top center;
+}
+.lanternLeft { left: calc(.37 * var(--edge)); background-image: url("/about-plaque/lantern-left.webp"); }
+.lanternRight { right: calc(.25 * var(--edge)); background-image: url("/about-plaque/lantern-right.webp"); }
+.lanternLeft::after, .lanternRight::after {
+  content: "";
+  position: absolute;
+  inset: 50% -90% -40%;
+  background: radial-gradient(ellipse, #ff93112e, transparent 68%);
+  mix-blend-mode: screen;
+}
+.lanternLeft::after { left: -20%; }
+.lanternRight::after { right: -12%; }
+
+.content {
+  padding: calc(2.85 * var(--edge)) calc(3.64 * var(--edge)) calc(2.9 * var(--edge));
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 1.5cqw, 20px);
+  color: #ffc45e;
+  font-size: clamp(20px, 4.05cqw, 49px);
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 1px #a06023, 0 3px #824715, 0 5px #20120a, 2px 6px #120b08;
+}
+
+.heading::before, .heading::after {
+  content: "";
+  flex: 1 1 18px;
+  max-width: 74px;
+  height: 7px;
+  background-color: #ffc45e;
+  clip-path: polygon(0 38%, 43% 38%, 43% 24%, 48% 24%, 48% 0, 52% 0, 52% 24%, 57% 24%, 57% 38%, 100% 38%, 100% 62%, 57% 62%, 57% 76%, 52% 76%, 52% 100%, 48% 100%, 48% 76%, 43% 76%, 43% 62%, 0 62%);
+}
+
+.copy {
+  display: grid;
+  gap: .9em;
+  max-width: 60ch;
+  margin: clamp(14px, 2cqw, 26px) auto 0;
+  color: #fff0d4;
+  font-family: "Plaque Numerals", "Pixelify Sans", system-ui, sans-serif;
+  font-size: clamp(17px, 2cqw, 23px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-shadow: 1px 2px #160f0d;
+}
+
+.copy strong { color: #ffd27d; }
+
+@media (max-width: 700px) {
+  .section { width: 92%; }
+  .content { padding-inline: calc(2.78 * var(--edge)); }
+  .heading { font-size: clamp(20px, 5.3cqw, 36px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .board[data-animate] {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+  }
+  .board[data-animate] :is(.lanternLeft, .lanternRight) { animation: sway 8s ease-in-out infinite alternate; }
+  .board[data-animate] .lanternRight { animation-delay: -3s; }
+  .board[data-animate] :is(.lanternLeft, .lanternRight)::after { animation: flicker 5s ease-in-out infinite alternate; }
+  .board[data-animate] :is(.vinesLeft, .vinesRight, .trailLeft, .trailRight) { animation: sway 11s ease-in-out -3s infinite alternate-reverse; }
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes sway {
+  from { transform: rotate(-.7deg); }
+  to { transform: rotate(.7deg); }
+}
+@keyframes flicker {
+  0%, 35%, 70% { opacity: .7; }
+  20%, 60%, 100% { opacity: 1; }
+}

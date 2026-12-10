@@ -1,0 +1,97 @@
+[
+  {
+    "id": "ai",
+    "name": "AI/ML & Intelligent Systems",
+    "realm": "The Neural Nexus",
+    "accent": "#63e5ff",
+    "point": [
+      24,
+      25
+    ],
+    "desc": "Build Intelligence, Beyond Imagination. Develop systems that learn, predict, recognise patterns, or make decisions. Teams may optionally explore an AI agent in a Minecraft-like environment.",
+    "topics": [
+      "Machine learning and deep learning",
+      "Generative AI and LLM applications",
+      "Computer vision and image processing",
+      "Natural language processing",
+      "AI agents and autonomous systems",
+      "Predictive analytics"
+    ]
+  },
+  {
+    "id": "health",
+    "name": "Healthcare & MedTech",
+    "realm": "The Healing Sanctuary",
+    "accent": "#ff9f9c",
+    "point": [
+      78,
+      25
+    ],
+    "desc": "Innovate for Better Healthcare. Address a real challenge for patients, clinicians, or healthcare institutions. Explain the intended users, safety considerations, and how the solution supports qualified professionals.",
+    "topics": [
+      "Remote patient monitoring",
+      "Medical image analysis",
+      "Healthcare workflow automation",
+      "Early disease-risk screening",
+      "Emergency response systems",
+      "Hospital and clinical management"
+    ]
+  },
+  {
+    "id": "cyber",
+    "name": "Cybersecurity & Digital Forensics",
+    "realm": "The Obsidian Fortress",
+    "accent": "#d39aff",
+    "point": [
+      24,
+      50
+    ],
+    "desc": "Defend the Digital World. Build solutions that detect, prevent, investigate, or respond to security threats. Start with a clear threat model and evaluate your approach responsibly.",
+    "topics": [
+      "Threat and intrusion detection",
+      "Phishing and fraud detection",
+      "Digital forensics and incident response",
+      "Secure authentication and access control",
+      "Data privacy and protection",
+      "Vulnerability assessment"
+    ]
+  },
+  {
+    "id": "eco",
+    "name": "Smart Cities, IoT & Automation",
+    "realm": "The Verdant District",
+    "accent": "#c1eb85",
+    "point": [
+      78,
+      53
+    ],
+    "desc": "Engineer the Cities of Tomorrow. Improve infrastructure or operations using connected devices, sensors, automation, or intelligent monitoring. Hardware-based and software-led solutions are both welcome.",
+    "topics": [
+      "Smart traffic and transportation",
+      "IoT-based monitoring",
+      "Industrial automation",
+      "Robotics and autonomous systems",
+      "Energy and infrastructure management",
+      "Real-time environmental monitoring"
+    ]
+  },
+  {
+    "id": "finance",
+    "name": "FinTech, Fraud Intelligence & Quantitative Systems",
+    "realm": "The Golden Citadel",
+    "accent": "#ffce70",
+    "point": [
+      51,
+      36
+    ],
+    "desc": "Engineer the Future of Finance. Use financial data to identify suspicious patterns, model risk, or improve how financial services work. Consider accuracy, false positives, privacy, and reliability.",
+    "topics": [
+      "Financial fraud and transaction anomaly detection",
+      "Credit and financial risk modelling",
+      "Algorithmic trading and market analysis",
+      "Blockchain-based financial systems",
+      "Anti-money laundering intelligence",
+      "Financial forecasting and secure payments"
+    ]
+  }
+]

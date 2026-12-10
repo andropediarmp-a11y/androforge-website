@@ -1,0 +1,298 @@
+.timeline {
+  width: min(1600px, 100%);
+  margin-inline: auto;
+  padding: clamp(32px, 5vw, 66px) 0 clamp(30px, 5vw, 70px);
+  scroll-margin-top: 58px;
+  overflow: clip;
+}
+
+.heading {
+  position: relative;
+  isolation: isolate;
+  width: min(94%, 680px);
+  margin: 0 auto clamp(14px, 1.6vw, 25px);
+  filter: drop-shadow(0 8px 12px #04070c99);
+}
+.heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 33% 7% 19%;
+  background: #29211d url("/about-plaque/charcoal.webp") center / 100% auto;
+}
+.heading img { display: block; width: 100%; height: auto; }
+.heading h2 {
+  position: absolute;
+  inset: 54% 9% auto;
+  transform: translateY(-50%);
+  color: #ffc45e;
+  font-size: clamp(19px, 5.6vw, 43px);
+  line-height: .95;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 2px #a15324, 0 4px #4b280d, 2px 5px #120c09;
+}
+.heading h2::before, .heading h2::after {
+  content: "";
+  display: inline-block;
+  width: clamp(12px, 5vw, 44px);
+  height: 6px;
+  margin-inline: .22em;
+  vertical-align: .28em;
+  background: #ffc45e;
+  clip-path: polygon(0 38%, 40% 38%, 50% 0, 60% 38%, 100% 38%, 100% 62%, 60% 62%, 50% 100%, 40% 62%, 0 62%);
+}
+
+.journey[data-rail-pinned] {
+  height: calc(var(--rail-live-height) + var(--rail-travel));
+}
+.journey[data-rail-pinned] .viewport {
+  position: sticky;
+  top: var(--rail-pin-top);
+  height: var(--rail-live-height);
+}
+.journey[data-rail-pinned] .railway {
+  transform: scale(var(--rail-scale));
+  transform-origin: top center;
+}
+
+.railway {
+  --rail-left: clamp(24px, 7vw, 49px);
+  --building-height: clamp(93px, 28vw, 136px);
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 680px);
+  margin-inline: auto;
+}
+.railway::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 28% 47%, #07121c75, transparent 70%);
+  pointer-events: none;
+}
+.route {
+  display: grid;
+  gap: 33px;
+  margin: 0;
+  padding: 5px clamp(13px, 4vw, 26px) 10px calc(var(--rail-left) + 32px);
+  list-style: none;
+}
+.station { position: relative; min-width: 0; }
+.stop {
+  position: absolute;
+  left: -32px;
+  top: calc(var(--building-height) - 15px);
+  pointer-events: none;
+}
+.station:nth-child(even) .stop { left: -28px; }
+
+.building {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  height: var(--building-height);
+  isolation: isolate;
+}
+.building::after {
+  position: absolute;
+  content: "";
+  bottom: -3px;
+  left: 13%;
+  right: 13%;
+  height: 16px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #05070bc9, transparent 73%);
+}
+.building::before {
+  content: "";
+  position: absolute;
+  inset: auto 10% 0 -28px;
+  height: 10px;
+  z-index: -1;
+  background: url("/railway-timeline/rail-stone.webp") repeat-x left bottom / 40px 26px;
+  box-shadow: 0 4px #100e1399;
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 85%, transparent);
+}
+.stationSprite {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+.stationSprite img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--building-height);
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 4px 5px #05070b99);
+}
+.stationLight {
+  position: absolute;
+  inset: -8% 0 -11%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 68%, color-mix(in srgb, var(--station-accent), transparent 65%), transparent 67%);
+  opacity: .24;
+  transition: opacity 320ms ease;
+}
+.stationLight::after {
+  content: "";
+  position: absolute;
+  inset: 22% 5% 0;
+  background: radial-gradient(ellipse at 50% 75%, #ffae482d, transparent 65%);
+}
+.station[data-rail-visited] .stationLight::after { animation: lantern 6s ease-in-out infinite alternate; }
+@keyframes lantern { 0%, 55% { opacity: .62; } 28%, 100% { opacity: 1; } }
+.station[data-rail-visited] .stationLight, .station:hover .stationLight, .station:focus-within .stationLight { opacity: .95; }
+.station:hover h3, .station:focus-within h3 { color: #ffe2a0; }
+
+.stationSprite .portalLight {
+  position: absolute;
+  left: 41.7%;
+  top: 62.2%;
+  width: 20.75%;
+  max-height: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  filter: none;
+}
+.station[data-rail-visited] .portalLight, .station:hover .portalLight { opacity: .47; }
+.station[data-rail-visited] .portalLight { animation: portal 3s ease-in-out infinite alternate; }
+@keyframes portal { from { opacity: .28; } to { opacity: .68; } }
+
+.sign {
+  position: relative;
+  margin: 0 auto;
+  max-width: 400px;
+  padding: 10px clamp(8px, 2.2vw, 14px) 12px;
+  border: 4px solid #624739;
+  border-color: #a47a53 #503524 #3a271f #7c583b;
+  background: linear-gradient(#291f1bd9, #191617ec), url("/overworld/wood.png") center / 112px;
+  color: #ffeac7;
+  box-shadow: inset 0 0 0 1px #100c0a, 0 5px #100e10b3;
+}
+.sign h3 {
+  display: flex;
+  gap: 7px;
+  align-items: baseline;
+  margin: 0 0 6px;
+  color: #ffd484;
+  line-height: 1.17;
+  font-size: clamp(15px, 4.2vw, 18px);
+  text-transform: uppercase;
+  text-shadow: 0 2px #130d0b;
+  transition: color 180ms ease;
+}
+.number {
+  font: 400 .75em/1.2 "Silkscreen", monospace;
+  color: var(--station-accent);
+}
+.sign time {
+  display: inline-block;
+  padding: 4px 7px;
+  color: #25190d;
+  background: #efd49d;
+  box-shadow: inset 0 1px #fff1c7, inset 0 -2px #ad8156;
+  font: 750 clamp(13px, 3.6vw, 16px)/1.25 system-ui, sans-serif;
+}
+.sign p { margin: 6px 0 0; font-size: 16px; line-height: 1.25; }
+.details summary {
+  width: fit-content;
+  padding-block: 12px;
+  min-height: 44px;
+  color: #ffd484;
+  cursor: pointer;
+}
+.details p { margin: 0 0 4px; }
+.stationLink {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  min-height: 44px;
+  margin: 4px 0 -5px;
+  color: #ffd484;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stationLink:hover { color: #fff0c7; }
+
+.rails, .piers { position: absolute; inset: 0; pointer-events: none; }
+.piers { display: none; }
+.rails { width: 100%; height: 100%; overflow: visible; fill: none; }
+.piers span {
+  display: block;
+  position: absolute;
+  width: clamp(31px, 4.4vw, 68px);
+  height: clamp(45px, 6vw, 98px);
+  transform: translateX(-50%);
+  background: url("/railway-timeline/pier.webp") top / 100% 100% no-repeat;
+  mask-image: linear-gradient(#000 48%, transparent);
+}
+.cart {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: clamp(41px, 13vw, 61px);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.cart[data-ready] { opacity: 1; }
+.cart img { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 6px #0c0806); }
+.cart[data-rail-car="cargo"] { z-index: 1; width: clamp(35px, 10vw, 51px); }
+.cart .carriage { clip-path: polygon(0 41%, 23% 41%, 54% 46%, 72% 40%, 100% 42%, 100% 100%, 0 100%); }
+.cargo { position: absolute; top: 14%; left: 22%; width: 56%; }
+.cargo img { image-rendering: pixelated; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (min-width: 1200px) {
+  .timeline { padding-inline: 12px; }
+  .piers { display: block; }
+  .building::before { display: none; }
+  .railway {
+    --building-height: clamp(128px, 11vw, 170px);
+    width: 100%;
+  }
+  .route {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(45px, 4.3vw, 67px) clamp(13px, 2vw, 38px);
+    padding: 0 clamp(72px, 7.3vw, 117px) 24px;
+  }
+  .station:nth-child(n + 5) { grid-row: 2; }
+  .station:nth-child(5) { grid-column: 4; }
+  .station:nth-child(6) { grid-column: 3; }
+  .station:nth-child(7) { grid-column: 2; }
+  .station:nth-child(8) { grid-column: 1; }
+  .station .stop, .station:nth-child(even) .stop {
+    left: 50%;
+    top: calc(var(--building-height) + 7px);
+  }
+  .stationSprite img { max-width: min(100%, 250px); }
+  .stationSprite .portalLight { max-width: none; }
+  .sign {
+    width: min(100%, 255px);
+    margin-top: 21px;
+    text-align: center;
+  }
+  .sign h3 { justify-content: center; font-size: clamp(16px, 1.25vw, 20px); }
+  .sign time { font-size: clamp(13px, 1vw, 16px); }
+  .details summary { margin-inline: auto; }
+  .stationLink { margin-inline: auto; }
+  .cart { width: clamp(71px, 6vw, 97px); }
+  .cart[data-rail-car="cargo"] { width: clamp(58px, 5vw, 82px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stationLight, .sign h3 { transition: none; }
+  .station[data-rail-visited] .portalLight, .station[data-rail-visited] .stationLight::after { animation: none; }
+  .cart { will-change: auto; }
+}
