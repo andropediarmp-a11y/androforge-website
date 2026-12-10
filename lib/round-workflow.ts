@@ -89,11 +89,13 @@ export const projectInput = z.object({
 
 export const paymentTermsInput = z.object({
   feePaise: z.number().int().positive().max(500_000_000),
+  platformFeePaise: z.number().int().min(0).max(2_147_483_647).default(0),
   basis: z.enum(["team", "member"]),
   upiId: z.string().trim().max(120).regex(/^[\w.-]+@[\w.-]+$/),
   payee: label,
   refund: z.string().trim().min(1).max(4000),
-});
+}).refine(terms => terms.feePaise * (terms.basis === "member" ? 4 : 1) + terms.platformFeePaise <= 2_147_483_647,
+  "The total team fee exceeds the supported amount");
 
 export const problemsInput = z.preprocess(value => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;

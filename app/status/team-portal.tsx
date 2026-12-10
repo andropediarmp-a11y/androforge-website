@@ -8,7 +8,7 @@ import { EventNav } from "../event";
 import { PaymentFields } from "../payment-fields";
 import { ReferenceArt } from "../reference-art";
 
-type Status = TeamRoster & { note: string | null; passQr: string; expected_amount_paise: number };
+type Status = TeamRoster & { note: string | null; passQr: string | null; expected_amount_paise: number };
 
 export default function TeamPortal({ attendance = false }: { attendance?: boolean }) {
   const [token, setToken] = useState("");
@@ -92,7 +92,7 @@ export default function TeamPortal({ attendance = false }: { attendance?: boolea
         <section className="panel stack team-profile">
           <h2>{team.name}</h2>
           <dl className="team-details">
-            <div><dt>Team reference</dt><dd className="break-text">{team.id}</dd></div>
+            <div><dt>Team Reference ID</dt><dd>{team.reference_id}</dd></div>
             <div><dt>Track</dt><dd>{team.track ?? "Unassigned"}</dd></div>
             <div><dt>Payment</dt><dd>{paymentLabels[team.payment_status]}</dd></div>
           </dl>
@@ -106,8 +106,10 @@ export default function TeamPortal({ attendance = false }: { attendance?: boolea
         <section className="panel stack team-pass">
           <h2>Team QR pass</h2>
           <p>{team.payment_status === "approved" ? "Active for entry" : "Inactive until finance approves payment"}</p>
-          <img className="qr" src={team.passQr} width={185} height={185} alt="Private team entry QR" />
-          <a className="button purple compact" href={team.passQr} download="andropedia-team-pass.png">Download QR</a>
+          {team.passQr && <>
+            <img className="qr" src={team.passQr} width={185} height={185} alt="Private team entry QR" />
+            <a className="button purple compact" href={team.passQr} download="andropedia-team-pass.png">Download QR</a>
+          </>}
           <Link href={(attendance ? "/status#" : "/attendance#") + token}>{attendance ? "Team dashboard" : "Open attendance view"}</Link>
         </section>
         <section className="panel stack">

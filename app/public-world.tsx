@@ -62,7 +62,7 @@ export function EventGuide({ content }: { content: EventContent }) {
       <details><summary>How do we submit our idea?</summary><p>Upload your PDF or PPTX through the Round 1 section of your team dashboard by 9 January 2027 at 11:59 PM IST.</p></details>
       <details><summary>Where does the final take place?</summary><p>Shortlisted, payment-confirmed teams participate in person at SRM Ramapuram.</p></details>
       <details><summary>When do teams pay?</summary><p>Selected teams receive a payment invitation after Round 1 results. Sign in with your team name and private code to see your result and any payment offer.</p></details>
-      <details><summary>When can I use my team QR pass?</summary><p>The leader receives a QR after uploading payment proof. It becomes valid for entry after finance verifies payment.</p></details>
+      <details><summary>When can I use my team QR pass?</summary><p>The team leader receives the active entry QR after finance verifies payment.</p></details>
       {content.logistics && <details><summary>Food and accommodation</summary><p className="policy-text">{content.logistics}</p></details>}
       {content.contact && <details><summary>Who can I contact for help?</summary><p className="policy-text">{content.contact}</p></details>}
     </section>

@@ -28,9 +28,10 @@ const teamNavigation = [
 ] as const;
 
 type RoundStatus = {
-  id:string;name:string;track:string;resultStatus:"selected"|"waitlisted"|"not_selected"|null;
+  id:string;reference:string;name:string;track:string;resultStatus:"selected"|"waitlisted"|"not_selected"|null;
   paymentStatus:keyof typeof paymentLabels;wave:"primary"|"backup"|null;deadline:string|null;canPay:boolean;
-  amount:number|null;note:string|null;refund?:string;basis?:string;feePaise?:number;upiId?:string;payee?:string;
+  amount:number|null;note:string|null;refund?:string;basis?:string;feePaise?:number;platformFeePaise?:number;upiId?:string;payee?:string;
+  paymentReference:string|null;
   upiUri:string|null;upiQr:string|null;passQr:string|null;projects:ProjectReceipt[];participants:TeamMember[];
   roundOneOpen:boolean;finalOpen:boolean;maxPresentationBytes:number;
 };
@@ -97,12 +98,12 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
         throw new Error("Choose a PNG, JPEG or WebP screenshot up to 5 MB");
       const payment=paymentDetails(form);
       if(payment.amountPaise!==team.amount)throw new Error("The amount must match the invited team's fee");
-      const {uploadId,uploadToken}=await api<{uploadId:string;uploadToken:string}>("round/payment-upload",
+      const {uploadId,uploadPath,uploadToken}=await api<{uploadId:string;uploadPath:string;uploadToken:string}>("round/payment-upload",
         json({captcha:form.get("cf-turnstile-response")||undefined}));
-      const result=await browserSupabase().storage.from(proofBucket).uploadToSignedUrl("incoming/"+uploadId,uploadToken,file);
+      const result=await browserSupabase().storage.from(proofBucket).uploadToSignedUrl(uploadPath,uploadToken,file);
       if(result.error)throw new Error("Unable to upload the receipt. Try again.");
       await api("round/payment",json({uploadId,payment}));
-      setNotice("Payment proof received. The team QR activates after verification.");
+      setNotice("Payment proof received. We’ll email the active team QR after verification.");
       await load();
     }catch(failure){setError(errorMessage(failure));}
     finally{element.dispatchEvent(new Event(resetUploadChallenge));setBusy(false);}
@@ -111,6 +112,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
   const dashboard = !attendance && (view === "dashboard" || view === "login");
   const current = attendance ? "/dashboard/pass" : dashboard ? "/dashboard" : "/dashboard/" + view;
   const showPayment = dashboard || view === "payment";
+  const platformFee = team?.platformFeePaise ?? 0;
   const showProjects = !attendance && (dashboard || view === "submission" || view === "round-one");
   const showPass = attendance || dashboard;
   const result = team?.wave === "backup" ? "Waitlist invitation issued"
@@ -140,7 +142,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
       </PortalNavigation>
       <div className="stack">
       <section className="panel stack team-profile">
-        <h2>{team.name}</h2><p className="break-text">{team.id} · {team.track}</p>
+        <h2>{team.name}</h2><p className="break-text">Team Reference ID {team.reference} · {team.track}</p>
         <p className="notice">{result}</p>
         <p>{team.paymentStatus==="approved"?"Seat confirmed":team.resultStatus===null?"Selection results are scheduled for 12 January.":
           team.resultStatus==="not_selected"?"Thank you for taking part in Round 1.":
@@ -180,14 +182,21 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
       </section>}
       {showPayment&&team.canPay&&team.amount!==null&&team.upiQr&&<div className="form-grid">
         <section className="panel stack payment-summary"><h2>Pay by UPI</h2>
-          <p><strong>{rupees(team.amount)}</strong> total for the team · {rupees(team.feePaise??team.amount)} per {team.basis}</p>
-          <img className="qr" src={team.upiQr} width={185} height={185} alt="UPI payment QR"/>
+          <dl className="team-details">
+            <div><dt>Registration fee</dt><dd>{rupees(team.amount-platformFee)}{team.basis==="member" && team.feePaise !== undefined && " (" + rupees(team.feePaise) + " per member)"}</dd></div>
+            <div><dt>Platform fee</dt><dd>{rupees(platformFee)}</dd></div>
+            <div><dt>Total per team</dt><dd><strong>{rupees(team.amount)}</strong></dd></div>
+          </dl>
+          {team.upiUri&&<a className="button green compact" href={team.upiUri}>Pay via UPI App</a>}
+          <img className="qr" src={team.upiQr} width={256} height={256} alt="Team-specific UPI payment QR"/>
           <p>{team.payee} · {team.upiId}</p>
-          {team.upiUri&&<a className="button secondary compact" href={team.upiUri}>Open UPI app</a>}
+          <p>Check that your UPI app shows this recipient and total before authorizing. Enter your UPI PIN only in your UPI app.</p>
+          {team.paymentReference&&<p className="break-text payment-reference">Team payment reference <code>{team.paymentReference}</code></p>}
+          <a className="button secondary compact" href={team.upiQr} download={(team.paymentReference ?? "andropedia") + "-upi.png"}>Download payment QR</a>
           {team.refund&&<p className="policy-text">Refund policy: {team.refund}</p>}
         </section>
         <form className="panel stack" onSubmit={pay}><h2>Submit payment details</h2>
-          {team.note&&<p className="notice">{team.note}</p>}<PaymentFields amountPaise={team.amount}/>
+          {team.note&&<p className="notice">{team.note}</p>}<PaymentFields amountPaise={team.amount} invited/>
           <button className="button green" disabled={busy}>{busy?"Uploading…":"Submit payment proof"}</button>
         </form>
       </div>}
@@ -195,7 +204,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
         <h2>Payment status</h2><p>{team.paymentStatus==="approved"?"Your seat is confirmed.":team.paymentStatus==="pending"?"Finance is reviewing your payment proof.":"You don?t have an open payment invitation."}</p>
         {team.note&&<p className="notice">{team.note}</p>}
       </section>}
-      {attendance&&!team.passQr&&<section className="panel stack"><h2>Entry pass pending</h2><p>Your team QR appears here after you submit payment proof. Finance verification activates it for check-in.</p></section>}
+      {attendance&&!team.passQr&&<section className="panel stack"><h2>Entry pass pending</h2><p>Your active team QR appears here after finance verifies your payment.</p></section>}
       {showPass&&team.passQr&&<div className="form-grid">
         <section className="panel stack team-pass"><h2>Team entry pass</h2>
           <p>{team.paymentStatus==="approved"?"Active for entry":"Inactive until payment is verified"}</p>

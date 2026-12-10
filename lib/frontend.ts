@@ -31,10 +31,10 @@ export async function uploadProof(file: FormDataEntryValue | null, captcha: Form
     throw new Error("Choose a PNG, JPEG or WebP screenshot up to 5 MB");
   }
   const client = browserSupabase();
-  const { uploadId, uploadToken } = await api<{ uploadId: string; uploadToken: string }>(
+  const { uploadId, uploadPath, uploadToken } = await api<{ uploadId: string; uploadPath: string; uploadToken: string }>(
     "registration/upload", json({ token, captcha: typeof captcha === "string" ? captcha : undefined }),
   );
-  const { error } = await client.storage.from(proofBucket).uploadToSignedUrl("incoming/" + uploadId, uploadToken, file);
+  const { error } = await client.storage.from(proofBucket).uploadToSignedUrl(uploadPath, uploadToken, file);
   if (error) throw new Error("The screenshot could not be uploaded. Try again.");
   return uploadId;
 }
@@ -56,7 +56,7 @@ export type RosterMember = {
   id: string; position: number; name: string; attendance: AttendanceRow | AttendanceRow[] | null;
 };
 export type TeamRoster = {
-  id: string; name: string; track: string | null; participants: RosterMember[];
+  id: string; reference_id: string; name: string; track: string | null; participants: RosterMember[];
   payment_status: "not_due" | "pending" | "approved" | "needs_correction";
 };
 export const paymentLabels = {

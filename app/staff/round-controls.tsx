@@ -66,6 +66,7 @@ export function RoundControls({request,scoresOnly=false}:{request:StaffApi;score
     void act("round/admin/settings",{
       payment:field("fee")?{
         feePaise:Math.round(Number(field("fee"))*100),basis:field("basis"),
+        platformFeePaise:Math.round(Number(field("platformFee"))*100),
         upiId:field("upi"),payee:field("payee"),refund:field("refund"),
       }:null,
       problems:Object.fromEntries(tracks.map(track=>[track,field(track)])),
@@ -99,7 +100,8 @@ export function RoundControls({request,scoresOnly=false}:{request:StaffApi;score
         <h3>Invited-team payment terms</h3>
         <p>Enter approved amounts and refund terms before publishing results. The terms are copied to invitations when results are published.</p>
         <div className="field-grid">
-          <label className="field">Fee (INR)<input name="fee" type="number" min=".01" max="5000000" step=".01" defaultValue={settings.payment?settings.payment.feePaise/100:""} /></label>
+          <label className="field">Registration fee (INR)<input name="fee" type="number" min=".01" max="5000000" step=".01" defaultValue={settings.payment?settings.payment.feePaise/100:""} /></label>
+          <label className="field">Platform fee per team (INR)<input name="platformFee" type="number" min="0" max="21474836.47" step=".01" defaultValue={(settings.payment?.platformFeePaise??0)/100} /></label>
           <label className="field">Fee applies per<select name="basis" defaultValue={settings.payment?.basis??"team"}><option value="team">Team</option><option value="member">Member</option></select></label>
           <label className="field">UPI ID<input name="upi" maxLength={120} defaultValue={settings.payment?.upiId}/></label>
           <label className="field">Beneficiary<input name="payee" maxLength={120} defaultValue={settings.payment?.payee}/></label>

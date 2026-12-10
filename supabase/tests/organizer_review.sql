@@ -87,6 +87,8 @@ begin
   assert (select count(*)=10 from public.teams where result_status='waitlisted'),'10 ranked backups';
   assert (select result_status='not_selected' from public.teams where id=team_ids[60]),'remaining team status';
   assert (select count(*)=60 from public.email_jobs where kind in ('round_selected','round_waitlisted')),'result emails queued once';
+  assert (select count(*)=1 from public.email_jobs e where e.kind='round_not_selected' and e.team_id=team_ids[60]),'unselected team gets a result email';
+  assert public.publish_scored_round_results(ranking,admin_id)='already_published','result emails are not queued again';
   assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],3,scores,'')='results_published','published scores locked';
   assert not has_table_privilege('authenticated','public.round_one_reviews','select'),'reviews are private';
   assert not has_function_privilege('anon','public.publish_scored_round_results(uuid[],uuid)','execute'),'public publication blocked';

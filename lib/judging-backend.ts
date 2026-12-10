@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { hashPass, HttpError, passInput, readJson, staff, uuid, type Database } from "./backend";
+import { hashPass, HttpError, passInput, readJson, resolveTeamId, staff, teamReferenceColumn, teamReferenceInput, uuid, type Database } from "./backend";
 import { signedPresentation } from "./project-storage";
 import { criteriaInput, stageInput } from "./round-workflow";
 
@@ -16,10 +16,14 @@ export async function handleJudgingRequest(db: Database, request: Request, actio
   const method = request.method;
   if (action === "round/judge/lookup" && method === "POST") {
     const { id } = await staff(db,request,["judge"]);
-    const input = z.object({ stage:stageInput, teamId:uuid.optional(), passToken:passInput.optional() })
-      .refine(value => !!value.teamId !== !!value.passToken,"Scan a QR or enter one team ID").parse(await readJson(request));
-    const query = db.from("teams").select("id,name,track,payment_status").not("access_hash","is",null);
-    const { data:team,error } = await (input.passToken ? query.eq("pass_hash",hashPass(input.passToken)) : query.eq("id",input.teamId)).maybeSingle();
+    const input = z.union([
+      z.strictObject({ stage:stageInput, teamId:teamReferenceInput }),
+      z.strictObject({ stage:stageInput, passToken:passInput }),
+    ]).parse(await readJson(request));
+    const query = db.from("teams").select("id,reference_id,name,track,payment_status").not("access_hash","is",null);
+    const { data:team,error } = await ("passToken" in input
+      ? query.eq("pass_hash",hashPass(input.passToken))
+      : query.eq(teamReferenceColumn(input.teamId),input.teamId)).maybeSingle();
     if (error) throw error;
     if (!team) throw new HttpError(404,"Team not found");
     await checkAssignment(db,id,team.id,input.stage);
@@ -89,16 +93,18 @@ export async function handleJudgingRequest(db: Database, request: Request, actio
 
   if (action === "round/admin/assign-judge" && method === "POST") {
     const { id } = await staff(db,request,["admin"]);
-    const { stage,teamId,judgeId } = selection.extend({judgeId:uuid}).parse(await readJson(request));
+    const { stage,teamId:reference,judgeId } = selection.extend({teamId:teamReferenceInput,judgeId:uuid}).parse(await readJson(request));
+    const teamId = await resolveTeamId(db, reference);
     const result=await db.rpc("assign_judge",{p_admin:id,p_stage:stage,p_team:teamId,p_judge:judgeId});
     if (result.error) throw result.error;
     return Response.json({result:result.data},{status:result.data==="assigned"?200:409});
   }
   if (action === "round/admin/reopen-evaluation" && method === "POST") {
     const { id }=await staff(db,request,["admin"]);
-    const input=selection.extend({judgeId:uuid,reason:z.string().trim().min(1).max(500)}).parse(await readJson(request));
+    const input=selection.extend({teamId:teamReferenceInput,judgeId:uuid,reason:z.string().trim().min(1).max(500)}).parse(await readJson(request));
+    const teamId = await resolveTeamId(db, input.teamId);
     const result=await db.rpc("reopen_evaluation",{
-      p_admin:id,p_judge:input.judgeId,p_team:input.teamId,p_stage:input.stage,p_note:input.reason,
+      p_admin:id,p_judge:input.judgeId,p_team:teamId,p_stage:input.stage,p_note:input.reason,
     });
     if(result.error)throw result.error;
     return Response.json({result:result.data},{status:result.data==="reopened"?200:409});

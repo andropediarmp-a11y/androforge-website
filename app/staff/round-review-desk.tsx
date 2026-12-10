@@ -223,7 +223,7 @@ export function RoundReviewDesk({ request }: { request: StaffApi }) {
   }
 
   async function publish() {
-    if (!ranking?.length || !window.confirm("Publish the approved Round 1 ranking and queue the selection emails?")) return;
+    if (!ranking?.length || !window.confirm("Publish the approved Round 1 ranking and queue result emails for all teams?")) return;
     setWorking(true);
     setError("");
     setNotice("");
@@ -231,7 +231,7 @@ export function RoundReviewDesk({ request }: { request: StaffApi }) {
       await request("round/admin/publish", json({ rankings: ranking.map(team => team.team_id) }));
       setRanking(undefined);
       setRevision(current => current + 1);
-      setNotice("Results published. Selected and waitlist emails are queued.");
+      setNotice("Results published. Team result emails are queued.");
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

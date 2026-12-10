@@ -151,7 +151,7 @@ export function Organizer({ request, token, reviewRevision, recordsOnly = false 
       {!loadingTeams && teams.length > 0 && <div className="table-scroll"><table>
         <thead><tr><th scope="col">Team</th><th scope="col">Captain email</th><th scope="col">Track</th><th scope="col">Payment</th><th scope="col">Attendance</th></tr></thead>
         <tbody>{teams.map((team) => <tr key={team.id}>
-          <th scope="row">{team.name}<small>{team.id}</small></th><td>{team.captain_email}</td><td>{team.track ?? "—"}</td>
+          <th scope="row">{team.name}<small>{team.reference_id}</small></th><td>{team.captain_email}</td><td>{team.track ?? "—"}</td>
           <td>{paymentLabels[team.payment_status]}</td>
           <td>{team.participants.filter((member) => attendanceTime(member.attendance)).length} / {team.participants.length}</td>
         </tr>)}</tbody>

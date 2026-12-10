@@ -65,11 +65,18 @@ export function FinanceQueue({ request, onReview }: { request: StaffApi; onRevie
     if (!decision) return;
     const form = new FormData(event.currentTarget);
     const note = String(form.get("note") ?? "").trim();
+    const bankAmount = String(form.get("bankAmount") ?? "").trim();
+    const bankReference = String(form.get("bankReference") ?? "").trim();
+    const bankCreditedAt = String(form.get("bankCreditedAt") ?? "");
     setError("");
     setBusy(true);
     try {
       await request("review", json({
         teamId: selected.id, proofId: proof.id, decision, note: note || undefined, bankMatched: form.has("bankMatched"),
+        bankAmountPaise: decision === "approved" && bankAmount ? Math.round(Number(bankAmount) * 100) : undefined,
+        bankReference: decision === "approved" && bankReference ? bankReference : undefined,
+        bankCreditedAt: decision === "approved" && bankCreditedAt ? bankCreditedAt + ":00+05:30" : undefined,
+        releaseUtr: decision === "needs_correction" && form.has("releaseUtr"),
       }));
       setNotice(decision === "approved" ? "Payment approved." : "Correction requested. Email queued.");
       refresh();
@@ -112,7 +119,13 @@ export function FinanceQueue({ request, onReview }: { request: StaffApi; onRevie
         <button className="button secondary compact" type="button" disabled={busy} onClick={() => void openReceipt(selected)}>Refresh receipt link</button>
       </div>
       <label className="check-field"><input type="checkbox" name="bankMatched" /> I matched the UTR, amount and date to the receiving bank record.</label>
+      <div className="field-grid">
+        <label className="field">UTR from the receiving bank<input name="bankReference" maxLength={40} autoComplete="off" /></label>
+        <label className="field">Amount credited (INR)<input type="number" name="bankAmount" min=".01" max="21474836.47" step=".01" /></label>
+        <label className="field">Bank credit date and time (IST)<input type="datetime-local" name="bankCreditedAt" /></label>
+      </div>
       <label className="field">Note to the captain (required for a correction)<textarea name="note" maxLength={500} /></label>
+      <label className="check-field"><input type="checkbox" name="releaseUtr" /> Release the UTR during correction if the bank record shows it belongs to another team.</label>
       <div className="actions">
         <button className="button green compact" value="approved" disabled={busy}>Approve payment</button>
         <button className="button secondary compact" value="needs_correction" disabled={busy}>Request correction</button>
@@ -178,7 +191,7 @@ export function EntryDesk({ request }: { request: StaffApi }) {
     setNotice("");
     try {
       const result = await request<{ team: EntryTeam; result: string }>("check-in", json({
-        teamReference: team.id, participantIds: selected,
+        teamReference: team.reference_id, participantIds: selected,
       }));
       setTeam(result.team);
       setSelected([]);
@@ -201,7 +214,7 @@ export function EntryDesk({ request }: { request: StaffApi }) {
         event.preventDefault();
         void lookup("teamReference", String(new FormData(event.currentTarget).get("team")));
       }}>
-        <label className="field">Team reference<input name="team" required autoComplete="off" /></label>
+        <label className="field">Team Reference ID<input name="team" required autoComplete="off" placeholder="AF-100001" /></label>
         <button className="button green" disabled={busy}>Find team</button>
         <p>For a manual lookup, verify the participants’ college IDs at the desk.</p>
       </form>
@@ -211,7 +224,7 @@ export function EntryDesk({ request }: { request: StaffApi }) {
     {busy && <p className="notice" role="status">Working…</p>}
     {team && <form className="panel stack" onSubmit={checkIn}>
       <h2>{team.name}</h2>
-      <p className="break-text">{team.id}{team.track && " · " + team.track}</p>
+      <p className="break-text">{team.reference_id}{team.track && " · " + team.track}</p>
       <p className="notice">{paymentLabels[team.payment_status]} · {present} of {team.participants.length} present</p>
       {legacyCheckIn && <p className="notice">Team-level check-in recorded {istDate(legacyCheckIn)}. Confirm each participant’s attendance below.</p>}
       <fieldset className="stack" disabled={busy || team.payment_status !== "approved"}>

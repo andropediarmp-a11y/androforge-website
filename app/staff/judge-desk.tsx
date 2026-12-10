@@ -8,7 +8,7 @@ import Scanner from "./scanner";
 
 type Stage="round_one"|"final";
 type Lookup={
-  team:{id:string;name:string;track:string};
+  team:{id:string;reference_id:string;name:string;track:string};
   round:{rubric:{name:string;weight:number}[];opens_at:string;closes_at:string};
   project:{id:string;title:string;repo_url:string|null;demo_url:string|null;file_name:string|null}|null;
   evaluation:{scores:Record<string,number>;remarks:string|null;finalized_at:string|null;weighted_score:number|null}|null;
@@ -81,7 +81,7 @@ export function JudgeDesk({request}:{request:StaffApi}) {
     {error&&<p className="notice error" role="alert">{error}</p>}
     {notice&&<p className="notice success" role="status">{notice}</p>}
     {result&&<section className="panel stack jump-target" id="evaluation">
-      <h2 ref={evaluationHeading} tabIndex={-1}>{result.team.name}</h2><p>{result.team.track}</p>
+      <h2 ref={evaluationHeading} tabIndex={-1}>{result.team.name}</h2><p>{result.team.reference_id} · {result.team.track}</p>
       {result.project?<div className="stack">
         <h3>{result.project.title}</h3>
         <div className="actions">

@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import {
   deliverEmailJobs, entryPass, entryPassSecret, hashPass, HttpError, readJson, registrationStatusToken,
-  removeUnlinkedProof, saveProof, staff, storedTeamAccessCode, teamAccessCode, teamAccessHash, teamPass, uuid, verifyUploadChallenge, type Database,
+  paymentUploadKey, removeUnlinkedProof, resolveTeamId, saveProof, staff, storedTeamAccessCode, teamAccessCode, teamAccessHash, teamPass, teamReferenceInput, uuid, verifyUploadChallenge, type Database,
 } from "./backend";
 import { issueProjectUpload, storePresentation, unlinkUnusedPresentation } from "./project-storage";
 import { normalizeUniversity, paymentTermsInput, problemsInput, projectBucket, projectInput, registrationProblemRelease, roundTeamInput, stageInput, teamCredentials, type RegistrationResult } from "./round-workflow";
@@ -14,7 +14,7 @@ const cookieName = "andropedia_team_session";
 const sessionMs = 12 * 60 * 60 * 1000;
 const submissionInput = z.object({ submissionId: uuid, submissionKey: uuid });
 const receiptFields = "id,stage,version,title,repo_url,demo_url,file_name,created_at";
-const teamFields = "id,name,track,status_token,access_hash,access_version,pass_hash,payment_status,result_status,payment_wave,payment_deadline,expected_amount_paise,payment_terms";
+const teamFields = "id,reference_id,name,track,status_token,access_hash,access_version,pass_hash,payment_status,result_status,result_rank,payment_wave,payment_deadline,expected_amount_paise,payment_terms";
 const settingsFields = "registration_test_until,registration_opens_at,problems_open_at,round_one_closes_at,results_open_at,primary_closes_at,backup_closes_at,final_email_at,results_published_at,payment,problems,max_presentation_bytes,final_opens_at,final_closes_at";
 
 function signSession(value: string) {
@@ -72,7 +72,7 @@ function removeIncoming(db: Database, bucket: string, id?: string) {
 
 function registrationRecord(db: Database, teamId: string) {
   return db.from("teams")
-    .select("id,status_token,access_version,access_hash,created_at,name,track,participants(position,name),project_submissions(stage,file_name,repo_url)")
+    .select("id,reference_id,status_token,access_version,access_hash,created_at,name,track,participants(position,name),project_submissions(stage,file_name,repo_url)")
     .eq("id", teamId).eq("project_submissions.stage", "round_one");
 }
 
@@ -89,9 +89,18 @@ async function previousRegistration(db: Database, input: z.infer<typeof submissi
 
 type RoundTeam = Awaited<ReturnType<typeof currentTeam>>;
 
+function paymentRecipientMatches(upiId: string) {
+  const expected = process.env.PAYMENT_RECIPIENT_UPI_ID?.trim().toLowerCase();
+  return expected ? upiId.toLowerCase() === expected : process.env.NODE_ENV !== "production";
+}
+
 async function paymentAvailable(db: Database, team: RoundTeam) {
-  if (!team.payment_wave || !team.payment_deadline || Date.parse(team.payment_deadline) <= Date.now() ||
+  const invited = team.payment_wave === "primary" && team.result_status === "selected" ||
+    team.payment_wave === "backup" && team.result_status === "waitlisted";
+  if (!invited || team.result_rank === null || !team.payment_deadline || Date.parse(team.payment_deadline) <= Date.now() ||
       !["not_due", "needs_correction"].includes(team.payment_status)) return false;
+  const terms = paymentTermsInput.safeParse(team.payment_terms);
+  if (!terms.success || !team.expected_amount_paise || !paymentRecipientMatches(terms.data.upiId)) return false;
   const kind = team.payment_wave === "primary" ? "round_selected" : "backup_invited";
   const { data, error } = await db.from("email_jobs").select("sent_at").eq("team_id", team.id).eq("kind", kind).maybeSingle();
   if (error) throw error;
@@ -145,7 +154,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     const { status, code, existing } = await previousRegistration(db, input);
     const settings = await roundSettings(db);
     const receipt = (team: NonNullable<typeof existing>): RegistrationResult => ({
-      teamReference: team.id,
+      teamReference: team.reference_id,
       name: team.name,
       track: currentTrackName(team.track),
       memberNames: team.participants.sort((a, b) => a.position - b.position).map(member => member.name),
@@ -244,9 +253,11 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     const canPay = await paymentAvailable(db, team);
     const terms = team.payment_terms ? paymentTermsInput.parse(team.payment_terms) : null;
     const amount = team.expected_amount_paise;
-    const upiUri = canPay && terms && amount ? "upi://pay?" + new URLSearchParams({
+    const paymentReference = canPay ? "AF27T" + String(team.result_rank).padStart(2, "0") : null;
+    const upiUri = paymentReference && terms && amount ? "upi://pay?" + new URLSearchParams({
       pa: terms.upiId, pn: terms.payee, am: (amount / 100).toFixed(2), cu: "INR",
-    }) : null;
+      tr: paymentReference, tn: "ANDROFORGE 27 " + paymentReference,
+    }).toString().replaceAll("+", "%20") : null;
     const roster = await db.from("participants").select("id,position,name,email,phone,college,academic_year,attendance(checked_in_at)").eq("team_id", team.id).order("position");
     if (roster.error) throw roster.error;
     let note: string | null = null;
@@ -258,11 +269,11 @@ export async function handleRoundRequest(db: Database, request: Request, action:
       note = (Array.isArray(review) ? review[0] : review)?.note ?? null;
     }
     return Response.json({
-      id: team.id, name: team.name, track: currentTrackName(team.track), resultStatus: settings.results_published_at ? team.result_status : null,
+      id: team.id, reference: team.reference_id, name: team.name, track: currentTrackName(team.track), resultStatus: settings.results_published_at ? team.result_status : null,
       paymentStatus: team.payment_status, wave: team.payment_wave, deadline: team.payment_deadline, canPay, amount, note,
-      refund: terms?.refund, basis: terms?.basis, feePaise: terms?.feePaise,
-      payee: canPay ? terms?.payee : undefined, upiId: canPay ? terms?.upiId : undefined, upiUri,
-      upiQr: upiUri ? await QRCode.toDataURL(upiUri) : null,
+      refund: terms?.refund, basis: terms?.basis, feePaise: terms?.feePaise, platformFeePaise: terms?.platformFeePaise,
+      payee: canPay ? terms?.payee : undefined, upiId: canPay ? terms?.upiId : undefined, upiUri, paymentReference,
+      upiQr: upiUri ? await QRCode.toDataURL(upiUri, { width: 512, margin: 4, errorCorrectionLevel: "M" }) : null,
       passQr: approved && team.pass_hash ? await QRCode.toDataURL(await teamPass(db, team)) : null,
       projects, participants: roster.data,
       roundOneOpen: isBetween(settings.problems_open_at, settings.round_one_closes_at),
@@ -276,23 +287,33 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     if (!await paymentAvailable(db, team)) throw new HttpError(409, "Payment is available only to invited teams during their payment window");
     const { captcha } = z.object({ captcha: z.string().max(2048).optional() }).parse(await readJson(request));
     await verifyUploadChallenge(captcha);
+    const uploadLimit = await db.rpc("claim_round_login", { p_key: "payment-upload:" + team.id });
+    if (uploadLimit.error) throw uploadLimit.error;
+    if (!uploadLimit.data) throw new HttpError(429, "Too many receipt uploads. Try again in 15 minutes.");
     const uploadId = randomUUID();
-    const result = await db.storage.from(proofBucket).createSignedUploadUrl("incoming/" + uploadId, { upsert: false });
+    const uploadPath = "incoming/" + paymentUploadKey(team.id, uploadId);
+    const result = await db.storage.from(proofBucket).createSignedUploadUrl(uploadPath, { upsert: false });
     if (result.error) throw result.error;
-    return Response.json({ uploadId, uploadToken: result.data.token });
+    return Response.json({ uploadId, uploadPath, uploadToken: result.data.token });
   }
 
   if (action === "round/payment" && method === "POST") {
     const team = await currentTeam(db, request);
     if (!await paymentAvailable(db, team)) throw new HttpError(409, "This team cannot submit payment proof right now");
-    const { uploadId, payment } = z.object({ uploadId: uuid, payment: paymentInput }).parse(await readJson(request));
+    const { uploadId, payment } = z.object({
+      uploadId: uuid,
+      payment: paymentInput.required({ bankName: true }),
+    }).parse(await readJson(request));
     if (payment.amountPaise !== team.expected_amount_paise) throw new HttpError(400, "The amount must match the invited team's fee");
-    const proof = await saveProof(db, uploadId, payment);
+    const uploadKey = paymentUploadKey(team.id, uploadId);
+    const proof = await saveProof(db, uploadKey, payment);
     try {
       const result = await db.rpc("submit_invited_payment", { p_team: team.id, p_pass_hash: hashPass(entryPass(team.status_token)), ...proof });
       if (result.error) throw result.error;
+      if (result.data === "duplicate_reference") throw new HttpError(409, "This UTR is already linked to another team. If your bank record shows this UTR, contact the organizers.");
+      if (result.data === "released_reference") throw new HttpError(409, "Finance has rejected this UTR for your team. Use the reference from your own bank receipt.");
       if (result.data !== "pending") return Response.json({ result: result.data }, { status: 409 });
-      removeIncoming(db, proofBucket, uploadId);
+      removeIncoming(db, proofBucket, uploadKey);
       deliverRoundEmail(db, team.id);
       return Response.json({ paymentStatus: result.data });
     } finally {
@@ -304,7 +325,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     await staff(db, request, ["admin"]);
     if (method === "GET") {
       const settings = await roundSettings(db);
-      return Response.json({ ...settings, problems: problemsInput.parse(settings.problems) });
+      return Response.json({ ...settings, payment: paymentTermsInput.nullable().parse(settings.payment), problems: problemsInput.parse(settings.problems) });
     }
     const updates = z.object({
       payment: paymentTermsInput.nullable(), problems: problemsInput,
@@ -314,6 +335,9 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     }).refine((values) => values.final_opens_at === null ? values.final_closes_at === null :
       values.final_closes_at !== null && Date.parse(values.final_closes_at) > Date.parse(values.final_opens_at),
     "Set both final submission dates with the closing time after opening").parse(await readJson(request));
+    if (updates.payment && !paymentRecipientMatches(updates.payment.upiId)) {
+      throw new HttpError(400, "The UPI ID must match the recipient configured for this deployment");
+    }
     const result = await db.from("round_settings").update(updates).eq("singleton", true);
     if (result.error) throw result.error;
     return Response.json({ saved: true });
@@ -322,6 +346,11 @@ export async function handleRoundRequest(db: Database, request: Request, action:
   if (action === "round/admin/publish" && method === "POST") {
     const { id } = await staff(db, request, ["admin"]);
     const { rankings } = z.object({ rankings: z.array(uuid).min(1).max(60) }).parse(await readJson(request));
+    const settings = await roundSettings(db);
+    const payment = paymentTermsInput.safeParse(settings.payment);
+    if (!payment.success || !paymentRecipientMatches(payment.data.upiId)) {
+      throw new HttpError(409, "Configure the approved UPI recipient and payment terms before publishing");
+    }
     const result = await db.rpc("publish_scored_round_results", { p_ranked: rankings,p_admin:id });
     if (result.error) throw result.error;
     if (result.data === "published") deliverRoundEmail(db);
@@ -338,7 +367,8 @@ export async function handleRoundRequest(db: Database, request: Request, action:
 
   if (action === "round/admin/reset-code" && method === "POST") {
     const { id }=await staff(db,request,["admin"]);
-    const { teamId }=z.object({teamId:uuid}).parse(await readJson(request));
+    const { teamId: reference }=z.object({teamId:teamReferenceInput}).parse(await readJson(request));
+    const teamId = await resolveTeamId(db, reference);
     const team=await db.from("teams").select("status_token,access_version,access_hash").eq("id",teamId).not("access_hash","is",null).maybeSingle();
     if(team.error)throw team.error;
     if(!team.data)throw new HttpError(404,"Team not found");

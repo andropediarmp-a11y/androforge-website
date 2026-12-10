@@ -49,7 +49,7 @@ supabase/
   tests/                   SQL regression checks
 ```
 
-Team sign-in uses the team name and private code to establish a server-validated session. Staff sign in with Supabase Auth, and API permission checks use the staff roles in Postgres. Postgres functions enforce transactional registration, selection, payment, and attendance rules. Uploads use signed URLs and private buckets. Resend delivers transactional messages recorded in the email queue.
+Team sign-in uses the team name and private code to establish a server-validated session. Staff sign in with Supabase Auth, and API permission checks use the staff roles in Postgres. Postgres functions enforce transactional registration, selection, payment, and attendance rules. Uploads use signed URLs and private buckets. Brevo delivers transactional messages recorded in the email queue.
 
 ## Configure the backend
 
@@ -62,11 +62,13 @@ Team sign-in uses the team name and private code to establish a server-validated
    | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser client for staff sign-in and signed uploads |
    | `APP_URL` | Use `http://localhost:3000` locally. Set the public origin in deployment. |
    | `ENTRY_PASS_SECRET` | Stable, randomly generated server secret of at least 32 characters for team credentials and passes |
-   | `EMAIL_JOB_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` | Email worker authorization and Resend sender configuration |
+   | `EMAIL_JOB_SECRET`, `BREVO_API_KEY` | Email worker authorization and server-only Brevo API credentials |
+   | `EMAIL_FROM`, `EMAIL_FROM_NAME` | Verified Brevo sender address and optional display name. Replies go to the sender address. |
+   | `PAYMENT_RECIPIENT_UPI_ID` | Independently verified UPI address. Production payment settings and team payment offers must match it. |
    | `EVENT_NAME`, `EVENT_REPORTING`, `EVENT_VENUE`, `EVENT_WHAT_TO_BRING`, `EVENT_ID_REQUIREMENTS` | Event details used in transactional email |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Configure both for public traffic and rebuild after changing the public site key |
 
 3. Restart the dev server after editing the environment. Use the Supabase HTTPS project URL for the app. Keep the Postgres connection string in your migration environment.
-4. Before deploying, configure a verified Resend sender and a scheduler that calls `POST /api/jobs/email` with a bearer token matching `EMAIL_JOB_SECRET`. Registration attempts confirmation delivery automatically. The scheduled worker handles queued retries and date-triggered jobs.
+4. Before deploying, configure a verified Brevo sender and a scheduler that calls `POST /api/jobs/email` with a bearer token matching `EMAIL_JOB_SECRET`. Registration attempts confirmation delivery automatically. The scheduled worker handles queued retries and date-triggered jobs.
 
 Run the SQL scripts in `supabase/tests/` after migrations on a disposable test database with the required Supabase schemas. For browser testing, use test teams and a development inbox.

@@ -4,8 +4,8 @@ import QRCode from "qrcode";
 import { z } from "zod";
 import {
   checkJobSecret, cleanIncomingProofs, database, deliverEmailJobs, eventSettings, hashPass, HttpError,
-  passInput, readJson, removeUnlinkedProof, saveProof, staff,
-  teamPass, uuid, verifyUploadChallenge,
+  passInput, paymentUploadKey, readJson, removeUnlinkedProof, saveProof, staff,
+  resolveTeamId, teamPass, teamReferenceColumn, teamReferenceInput, uuid, verifyUploadChallenge,
   type Database,
 } from "@/lib/backend";
 import { eventContent, paymentInput, proofBucket, tracks, currentTrackName, trackFilterNames } from "@/lib/workflow";
@@ -19,15 +19,15 @@ type Context = { params: Promise<{ action?: string[] }> };
 const financeRoles = ["finance", "admin"];
 const entryRoles = ["entry", "admin"];
 const proofInput = z.object({ uploadId: uuid, payment: paymentInput });
-const lookupInput = z.union([z.strictObject({ passToken: passInput }), z.strictObject({ teamReference: uuid })]);
+const lookupInput = z.union([z.strictObject({ passToken: passInput }), z.strictObject({ teamReference: teamReferenceInput })]);
 const roster = "participants(id,position,name,attendance(checked_in_at))";
 const pageInput = z.coerce.number().int().min(0).max(100_000);
 
 async function findEntryTeam(db: Database, input: z.infer<typeof lookupInput>) {
-  const query = db.from("teams").select(`id,name,track,payment_status,check_ins(checked_in_at),${roster}`);
+  const query = db.from("teams").select(`id,reference_id,name,track,payment_status,check_ins(checked_in_at),${roster}`);
   const { data, error } = await ("passToken" in input
     ? query.eq(input.passToken.startsWith("v1.") ? "pass_hash" : "legacy_pass_hash", hashPass(input.passToken))
-    : query.eq("id", input.teamReference)).maybeSingle();
+    : query.eq(teamReferenceColumn(input.teamReference), input.teamReference)).maybeSingle();
   if (error) throw error;
   if (!data) throw new HttpError(404, "Team not found");
   return data;
@@ -64,15 +64,16 @@ async function handle(request: Request, context: Context): Promise<Response> {
       if (data?.payment_status !== "needs_correction") throw new HttpError(409, "Registration is not accepting corrections");
       await verifyUploadChallenge(captcha);
       const uploadId = randomUUID();
-      const result = await db.storage.from(proofBucket).createSignedUploadUrl("incoming/" + uploadId, { upsert: false });
+      const uploadPath = "incoming/" + paymentUploadKey(token, uploadId);
+      const result = await db.storage.from(proofBucket).createSignedUploadUrl(uploadPath, { upsert: false });
       if (result.error) throw result.error;
-      return Response.json({ uploadId, uploadToken: result.data.token });
+      return Response.json({ uploadId, uploadPath, uploadToken: result.data.token });
     }
 
     if (action === "registration/status" && method === "POST") {
       const { token } = z.object({ token: uuid }).parse(await readJson(request));
       const { data, error } = await db.from("teams")
-        .select(`id,name,track,payment_status,expected_amount_paise,pass_hash,status_token,${roster},payment_proofs(payment_reviews(note))`)
+        .select(`id,reference_id,name,track,payment_status,expected_amount_paise,pass_hash,status_token,${roster},payment_proofs(payment_reviews(note))`)
         .order("revision", { referencedTable: "payment_proofs", ascending: false })
         .limit(1, { referencedTable: "payment_proofs" })
         .eq("status_token", token).is("access_hash", null).maybeSingle();
@@ -82,7 +83,8 @@ async function handle(request: Request, context: Context): Promise<Response> {
       const review = payment_proofs[0]?.payment_reviews;
       const note = team.payment_status === "needs_correction" ? (Array.isArray(review) ? review[0] : review)?.note ?? null : null;
       return Response.json({
-        ...team, note, passQr: await QRCode.toDataURL(await teamPass(db, { id: data.id, pass_hash, status_token })),
+        ...team, note, passQr: team.payment_status === "approved"
+          ? await QRCode.toDataURL(await teamPass(db, { id: data.id, pass_hash, status_token })) : null,
       });
     }
 
@@ -93,12 +95,13 @@ async function handle(request: Request, context: Context): Promise<Response> {
       if (lookupError) throw lookupError;
       if (team?.payment_status !== "needs_correction") throw new HttpError(409, "Registration is not accepting corrections");
       if (payment.amountPaise !== team.expected_amount_paise) throw new HttpError(400, "The amount paid must match the original registration fee");
-      const proof = await saveProof(db, uploadId, payment);
+      const uploadKey = paymentUploadKey(token, uploadId);
+      const proof = await saveProof(db, uploadKey, payment);
       const { data, error } = await db.rpc("replace_registration_proof", { p_status: token, ...proof });
       await removeUnlinkedProof(db, proof.p_path);
       if (error) throw error;
       if (data !== "pending") return Response.json({ result: data }, { status: 409 });
-      cleanUpload(db, uploadId);
+      cleanUpload(db, uploadKey);
       return Response.json({ paymentStatus: data });
     }
 
@@ -135,13 +138,26 @@ async function handle(request: Request, context: Context): Promise<Response> {
       const input = z.object({
         teamId: uuid, proofId: uuid, decision: z.enum(["approved", "needs_correction"]),
         bankMatched: z.boolean().optional(), note: z.string().trim().min(1).max(500).optional(),
+        bankAmountPaise: z.number().int().positive().max(2_147_483_647).optional(),
+        bankReference: paymentInput.shape.reference.optional(),
+        bankCreditedAt: paymentInput.shape.paidAt.optional(),
+        releaseUtr: z.boolean().optional(),
       }).parse(await readJson(request));
-      if (input.decision === "approved" && !input.bankMatched) throw new HttpError(400, "Confirm the bank credit before approving");
+      if (input.decision === "approved" && (!input.bankMatched || input.bankAmountPaise === undefined ||
+        !input.bankReference || !input.bankCreditedAt)) {
+        throw new HttpError(400, "Enter the bank’s UTR, credit amount and credit time before approving");
+      }
       if (input.decision === "needs_correction" && !input.note) throw new HttpError(400, "A correction note is required");
-      const { data, error } = await db.rpc("review_payment", {
+      const { data, error } = await db.rpc("review_bank_payment", {
         p_team: input.teamId, p_proof: input.proofId, p_staff: reviewer, p_decision: input.decision, p_note: input.note ?? null,
+        p_bank_amount: input.bankAmountPaise ?? null,
+        p_bank_reference: input.bankReference ?? null, p_bank_credited_at: input.bankCreditedAt ?? null,
+        p_release_utr: input.decision === "needs_correction" && input.releaseUtr === true,
       });
       if (error) throw error;
+      if (data === "incorrect_bank_amount") throw new HttpError(409, "The amount credited must match the team’s expected payment");
+      if (data === "incorrect_bank_reference") throw new HttpError(409, "The UTR in the receiving bank must match the submitted UTR");
+      if (data === "bank_credit_outside_window") throw new HttpError(409, "The credit time on the bank record is outside the payment window");
       if (data === input.decision) queueEmail(db, input.teamId);
       return Response.json({ result: data }, { status: data === input.decision ? 200 : data === "missing" ? 404 : 409 });
     }
@@ -163,9 +179,10 @@ async function handle(request: Request, context: Context): Promise<Response> {
 
     if (action === "staff/check-in" && method === "POST") {
       const { id: staffId } = await staff(db, request, entryRoles);
-      const input = z.object({ teamReference: uuid, participantIds: z.array(uuid).min(1).max(30) }).parse(await readJson(request));
+      const input = z.object({ teamReference: teamReferenceInput, participantIds: z.array(uuid).min(1).max(30) }).parse(await readJson(request));
+      const teamId = await resolveTeamId(db, input.teamReference);
       const result = await db.rpc("check_in_event_participants", {
-        p_team: input.teamReference, p_staff: staffId, p_participants: input.participantIds,
+        p_team: teamId, p_staff: staffId, p_participants: input.participantIds,
       });
       if (result.error) throw result.error;
       if (!["checked_in", "already_checked_in"].includes(result.data)) return Response.json({ result: result.data }, { status: 409 });
@@ -189,10 +206,11 @@ async function handle(request: Request, context: Context): Promise<Response> {
       const track = requestedTrack === null ? undefined : z.enum(tracks).parse(currentTrackName(requestedTrack));
       const payment = z.enum(["not_due", "pending", "approved", "needs_correction"]).optional().parse(params.get("payment") ?? undefined);
       const query = db.from("teams")
-        .select(`id,name,captain_email,track,payment_status,${roster}`)
+        .select(`id,reference_id,name,captain_email,track,payment_status,${roster}`)
         .order("created_at", { ascending: false }).order("id").range(page * 50, page * 50 + 49);
       if (search) {
-        if (uuid.safeParse(search).success) query.eq("id", search);
+        const reference = teamReferenceInput.safeParse(search);
+        if (reference.success) query.eq(teamReferenceColumn(reference.data), reference.data);
         else query.ilike("name", "%" + search.replaceAll("*", "%").replace(/[\\%_]/g, "\\$&") + "%");
       }
       if (track) query.in("track", trackFilterNames(track));
@@ -256,13 +274,13 @@ function exportParticipants(db: Database) {
     },
     async pull(controller) {
       const { data, error } = await db.from("participants").select(
-        "name,email,phone,college,department,academic_year,roll_number,teams!inner(id,name,track,payment_status),attendance(checked_in_at)",
+        "name,email,phone,college,department,academic_year,roll_number,teams!inner(reference_id,name,track,payment_status),attendance(checked_in_at)",
       ).order("team_id").order("position").range(offset, offset + 249);
       if (error) { controller.error(new Error("Export failed")); return; }
       controller.enqueue(encoder.encode(data.map((row) => {
         const team = Array.isArray(row.teams) ? row.teams[0] : row.teams;
         const attendance = Array.isArray(row.attendance) ? row.attendance[0] : row.attendance;
-        return csvRow([team?.id, team?.name, team?.track, team?.payment_status, row.name,
+        return csvRow([team?.reference_id, team?.name, team?.track, team?.payment_status, row.name,
           row.email, row.phone, row.college, row.department, row.academic_year, row.roll_number, attendance?.checked_in_at]);
       }).join("")));
       offset += data.length;

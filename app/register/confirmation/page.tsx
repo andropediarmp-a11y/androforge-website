@@ -11,6 +11,7 @@ import styles from "./forge-oath.module.css";
 
 type TeamStatus = {
   id: string;
+  reference: string;
   name: string;
   track: string;
   participants: { position: number; name: string }[];
@@ -31,7 +32,7 @@ function QuestAcceptedPanel({ team, heading }: {
       {team.problemsOpenAt && <p className="notice">Round 1 problem statements open {istDate(team.problemsOpenAt)} IST.</p>}
       <dl className={styles.details}>
         <div><dt>Team name</dt><dd>{team.name}</dd></div>
-        <div><dt>Team ID</dt><dd>{team.teamReference}</dd></div>
+        <div><dt>Team Reference ID</dt><dd>{team.teamReference}</dd></div>
         <div><dt>Track</dt><dd>{team.track}</dd></div>
         <div><dt>Members</dt><dd>{team.memberNames.length}/4</dd></div>
         <div><dt>Registration</dt><dd>Successfully registered</dd></div>
@@ -63,13 +64,13 @@ export default function ConfirmationPage() {
   const [restored, setRestored] = useState<RegistrationResult>();
 
   useEffect(() => {
-    if (receipt) return;
+    if (receipt?.teamReference.startsWith("AF-")) return;
     const controller = new AbortController();
     void api<TeamStatus>("round/status", { signal: controller.signal }).then(team => {
       if (controller.signal.aborted) return;
       const project = team.projects.find(item => item.stage === "round_one");
-      setRestored({
-        teamReference: team.id, name: team.name, track: team.track,
+      setRestored(receipt?.teamReference === team.id ? { ...receipt, teamReference: team.reference } : {
+        teamReference: team.reference, name: team.name, track: team.track,
         memberNames: [...team.participants].sort((a, b) => a.position - b.position).map(member => member.name),
         submission: project?.file_name ? "presentation" : project?.repo_url ? "repository" : "pending",
       });
@@ -77,7 +78,7 @@ export default function ConfirmationPage() {
     return () => controller.abort();
   }, [receipt]);
 
-  const team = receipt ?? restored;
+  const team = receipt?.teamReference.startsWith("AF-") ? receipt : restored;
   return <><EventNav /><main className={styles.page}>
     {team?.track && team.memberNames.length === 4 &&
       <ForgeOathCeremony key={team.teamReference} team={team} autoPlay={!!receipt} onContinue={() => {

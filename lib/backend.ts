@@ -1,9 +1,11 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import QRCode from "qrcode";
+import sharp from "sharp";
 import { z } from "zod";
 import { eventContent, maxProofBytes, paymentInput, proofBucket, turnstileAction } from "./workflow";
 import { paymentTermsInput, registrationProblemRelease, type RegistrationSchedule } from "./round-workflow";
+import { participantEmail } from "./email-templates";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -35,6 +37,20 @@ export async function staff(db: Database, request: Request, roles: string[]) {
 }
 
 export const uuid = z.uuid();
+const shortTeamReference = z.string().trim().toUpperCase().regex(/^AF-[0-9]{6,19}$/);
+export const teamReferenceInput = z.union([z.string().trim().pipe(uuid), shortTeamReference]);
+
+export function teamReferenceColumn(reference: string) {
+  return reference.startsWith("AF-") ? "reference_id" : "id";
+}
+
+export async function resolveTeamId(db: Database, reference: string) {
+  if (teamReferenceColumn(reference) === "id") return reference;
+  const { data, error } = await db.from("teams").select("id").eq("reference_id", reference).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new HttpError(404, "Team not found");
+  return data.id;
+}
 export const passInput = z.union([uuid, z.string().regex(/^v1\.[a-f0-9]{64}$/)]);
 
 export async function verifyUploadChallenge(captcha?: string) {
@@ -149,10 +165,14 @@ export async function readJson(request: Request): Promise<unknown> {
   }
 }
 
-export async function saveProof(db: Database, uploadId: string, payment: z.infer<typeof paymentInput>) {
+export function paymentUploadKey(owner: string, uploadId: string) {
+  return createHmac("sha256", entryPassSecret()).update("payment-upload:" + owner + ":" + uploadId).digest("hex");
+}
+
+export async function saveProof(db: Database, incomingKey: string, payment: z.infer<typeof paymentInput>) {
   if (Date.parse(payment.paidAt) > Date.now() + 300_000) throw new HttpError(400, "Payment date is in the future");
   const bucket = db.storage.from(proofBucket);
-  const { data, error } = await bucket.download("incoming/" + uploadId);
+  const { data, error } = await bucket.download("incoming/" + incomingKey);
   if (error) {
     if (["404", "400"].includes(String("status" in error ? error.status : ""))) {
       throw new HttpError(400, "Upload the payment screenshot again");
@@ -165,9 +185,17 @@ export async function saveProof(db: Database, uploadId: string, payment: z.infer
   const jpeg = bytes.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex"));
   const webp = bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
   if (!png && !jpeg && !webp) throw new HttpError(400, "The screenshot must be a PNG, JPEG or WebP image");
-  const format = png ? "png" : jpeg ? "jpeg" : "webp";
-  const path = randomUUID() + "." + format;
-  const uploaded = await bucket.upload(path, bytes, { contentType: "image/" + format });
+  let screenshot: Buffer;
+  try {
+    // Decode the entire receipt and strip metadata and any untrusted trailing bytes.
+    screenshot = await sharp(bytes, { limitInputPixels: 20_000_000, failOn: "warning" })
+      .autoOrient().webp({ lossless: true }).toBuffer();
+  } catch {
+    throw new HttpError(400, "Choose a readable PNG, JPEG or WebP screenshot");
+  }
+  if (screenshot.length > maxProofBytes) throw new HttpError(400, "Crop the screenshot to the transaction details and upload it again");
+  const path = randomUUID() + ".webp";
+  const uploaded = await bucket.upload(path, screenshot, { contentType: "image/webp" });
   if (uploaded.error) throw uploaded.error;
   return {
     p_reference: payment.reference, p_paid_at: payment.paidAt, p_bank: payment.bankName ?? null,
@@ -201,7 +229,7 @@ export function checkJobSecret(request: Request) {
 export async function deliverEmailJobs(db: Database, teamId?: string) {
   // Postgres also sets next_attempt_at, so use its clock to find jobs due now.
   let query = db.from("email_jobs")
-    .select("id,kind,attempts,payment_reviews(note),project_submissions(stage,version,title,created_at),teams!inner(id,name,captain_email,pass_hash,status_token,access_hash,access_version,created_at,payment_deadline,expected_amount_paise,payment_terms)")
+    .select("id,kind,attempts,payment_reviews(note),project_submissions(stage,version,title,created_at),teams!inner(id,reference_id,name,captain_email,pass_hash,status_token,access_hash,access_version,created_at,payment_deadline,expected_amount_paise,payment_terms,participants(position,name))")
     .is("sent_at", null).is("cancelled_at", null).lte("next_attempt_at", "now").order("next_attempt_at").order("created_at").order("id").limit(10);
   if (teamId) query = query.eq("team_id", teamId);
   const { data: jobs, error } = await query;
@@ -212,28 +240,32 @@ export async function deliverEmailJobs(db: Database, teamId?: string) {
     let failure = "Email configuration or network error";
     try {
       const team = z.object({
-        id: uuid, name: z.string(), captain_email: z.email(), pass_hash: z.string().nullable(), status_token: uuid,
+        id: uuid, reference_id: shortTeamReference, name: z.string(), captain_email: z.email(), pass_hash: z.string().nullable(), status_token: uuid,
         access_hash: z.string().nullable(), access_version: z.number(), payment_deadline: z.string().nullable(),
         created_at: z.string(), expected_amount_paise: z.number().nullable(), payment_terms: paymentTermsInput.nullable(),
+        participants: z.array(z.object({ position: z.number(), name: z.string() })),
       }).parse(job.teams);
-      const received = job.kind === "received";
-      const correction = job.kind === "correction";
-      const statusUrl = new URL(team.access_hash ? "/selected" : "/status", env("APP_URL"));
-      if (!team.access_hash) statusUrl.hash = team.status_token;
-      const review = z.object({ note: z.string() }).nullish().parse(correction ? job.payment_reviews : null);
-      const invitation = job.kind === "round_selected" || job.kind === "backup_invited";
+      const roster = team.participants.sort((first, second) => first.position - second.position);
+      const dashboard = new URL(team.access_hash ? "/dashboard" : "/status", env("APP_URL"));
+      if (!team.access_hash) dashboard.hash = team.status_token;
+      const paymentPage = team.access_hash ? new URL("/selected/payment", dashboard) : dashboard;
+      const entryPassPage = team.access_hash ? new URL("/dashboard/pass", dashboard) : dashboard;
+      const includePass = job.kind === "approved";
+      const review = z.object({ note: z.string() }).nullish().parse(job.kind === "correction" ? job.payment_reviews : null);
       const terms = team.payment_terms;
       const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-      const invitedFee = terms ? currency.format(terms.feePaise / 100) + " per " + terms.basis +
-        " · " + currency.format((team.expected_amount_paise ?? 0) / 100) + " total for the team." : "";
-      const eventDate = "Offline at SRM Ramapuram on 21–22 January 2027.";
+      const platformFee = terms?.platformFeePaise ?? 0;
       const date = new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Kolkata" });
-      const submission = Array.isArray(job.project_submissions) ? job.project_submissions[0] : job.project_submissions;
-      const accessCode = job.kind === "round_registered" || job.kind === "team_code_reset"
-        ? storedTeamAccessCode(team.status_token, team.access_version, team.access_hash) : undefined;
-      if ((job.kind === "round_registered" || job.kind === "team_code_reset") && !accessCode) {
-        throw new Error("Team access code does not match its stored hash");
+      const formatDate = (value: string | number) => date.format(new Date(value)) + " IST";
+      let submission = Array.isArray(job.project_submissions) ? job.project_submissions[0] : job.project_submissions;
+      if (job.kind === "round_not_selected") {
+        const latest = await db.from("project_submissions").select("stage,version,title,created_at")
+          .eq("team_id", team.id).eq("stage", "round_one").order("version", { ascending: false }).limit(1).maybeSingle();
+        if (latest.error) throw latest.error;
+        submission = latest.data ?? submission;
       }
+      const teamCode = job.kind === "round_registered" || job.kind === "team_code_reset"
+        ? storedTeamAccessCode(team.status_token, team.access_version, team.access_hash) : undefined;
       let problemsOpenAt: string | undefined;
       if (job.kind === "round_registered") {
         if (!registrationSchedule) {
@@ -241,74 +273,57 @@ export async function deliverEmailJobs(db: Database, teamId?: string) {
           if (error || !data) throw error ?? new Error("Registration schedule unavailable");
           registrationSchedule = data;
         }
-        if (registrationSchedule) problemsOpenAt = registrationProblemRelease(registrationSchedule, Date.parse(team.created_at));
+        problemsOpenAt = registrationProblemRelease(registrationSchedule, Date.parse(team.created_at));
       }
-      const messages: Record<string, [string, string[]]> = {
-        round_registered: ["Round 1 registration confirmed", [
-          "Your four-person team is registered for the free first round.",
-          ...(problemsOpenAt ? ["Problem statements open on " + date.format(new Date(problemsOpenAt)) + " IST."] : []),
-          "Submit your work by 9 January at 11:59 PM IST.",
-          "Private team code: " + accessCode,
-          "Keep the code private. Sign in using your team name and code to edit work or check selection.",
-        ]],
-        team_code_reset: ["New private team code", [
-          "An organizer reset your private team code. Use this code for your next sign-in.",
-          "Private team code: " + accessCode,
-        ]],
-        round_selected: ["Round 1 result · payment invitation", ["Your team placed in the top 50."]],
-        round_waitlisted: ["Round 1 result · waitlist", [
-          "Your team is on the waitlist. Keep your private code ready. If a seat opens, we will invite your team in rank order.",
-          ...(terms ? [invitedFee, "Refund policy: " + terms.refund] : []),
-          "Seats are confirmed after payment verification. Unpaid seats may be offered to waitlisted teams.", eventDate,
-        ]],
-        backup_invited: ["Waitlist update · payment invitation", ["A seat has opened for your team."]],
-        received: [team.access_hash ? "Payment proof received · team QR" : "Registration received", [
-          "The attached team QR activates after the organizers verify your payment.",
-        ]],
-        correction: ["Payment correction requested", [
-          "Finance needs a correction. Open your team dashboard to upload updated proof while your payment window is open.",
-          ...(review ? ["Finance note: " + review.note] : []),
-        ]],
-        approved: ["Payment approved · seat confirmed", ["Your payment is approved and your team QR is active."]],
-        final_confirmation: ["Final confirmation · reporting instructions", [eventDate]],
-        submission_received: ["Project submission received", [
-          (submission?.stage === "final" ? "Final event" : "Round 1") + " submission: " + (submission?.title ?? "Project"),
-          ...(submission ? ["Revision " + submission.version + " received " + date.format(new Date(submission.created_at)) + " IST."] : []),
-        ]],
+      const email = participantEmail(job.kind, {
+        name: team.name,
+        reference: team.reference_id,
+        leader: roster.find(member => member.position === 1)?.name,
+        members: roster.map(member => member.name + (member.position === 1 ? " — Team Leader" : "")),
+        dashboard: dashboard.href,
+        paymentPage: paymentPage.href,
+        entryPassPage: entryPassPage.href,
+        teamCode,
+        problemsOpenAt: problemsOpenAt ? formatDate(problemsOpenAt) : undefined,
+        submission: submission ? { ...submission, receivedAt: formatDate(submission.created_at) } : undefined,
+        invitation: terms && team.payment_deadline && team.expected_amount_paise !== null ? {
+          fee: currency.format(team.expected_amount_paise / 100) + " per team" + (platformFee > 0
+            ? " (" + currency.format((team.expected_amount_paise - platformFee) / 100) + " registration + " +
+              currency.format(platformFee / 100) + " platform fee)"
+            : terms.basis === "member" ? " (" + currency.format(terms.feePaise / 100) + " per member)" : ""),
+          deadline: formatDate(Date.parse(team.payment_deadline) - 60_000),
+          refund: terms.refund,
+        } : undefined,
+        logistics: includePass || job.kind === "final_confirmation" ? {
+          reporting: env("EVENT_REPORTING"), venue: env("EVENT_VENUE"),
+          items: env("EVENT_WHAT_TO_BRING"), id: env("EVENT_ID_REQUIREMENTS"),
+        } : undefined,
+        correctionNote: review?.note,
+      });
+      const sender = {
+        email: z.email().parse(env("EMAIL_FROM")),
+        name: process.env.EMAIL_FROM_NAME?.trim() || env("EVENT_NAME"),
       };
-      const [subject, lines] = messages[job.kind] ?? ["Registration update", ["See your team dashboard for details."]];
-      if (job.kind === "final_confirmation") {
-        lines.push("Reporting: " + env("EVENT_REPORTING"), "Venue: " + env("EVENT_VENUE"),
-          "What to bring: " + env("EVENT_WHAT_TO_BRING"), "ID requirements: " + env("EVENT_ID_REQUIREMENTS"));
-      }
-      if (invitation && terms && team.payment_deadline) {
-        const cutoff = new Date(Date.parse(team.payment_deadline) - 60_000);
-        lines.push(invitedFee, "Pay and upload the receipt by " + date.format(cutoff) + " IST.",
-          "Refund policy: " + terms.refund,
-          "Your seat is confirmed after payment verification. Unpaid seats may be offered to waitlisted teams.", eventDate);
-      }
-      const response = await fetch("https://api.resend.com/emails", {
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + env("RESEND_API_KEY"),
+          "api-key": env("BREVO_API_KEY"),
           "Content-Type": "application/json",
-          "Idempotency-Key": job.id,
         },
         signal: AbortSignal.timeout(8_000),
         body: JSON.stringify({
-          from: env("EMAIL_FROM"),
-          to: [team.captain_email],
-          subject: env("EVENT_NAME") + " — " + subject,
-          text: [
-            ...lines,
-            "Team name: " + team.name,
-            "Team reference: " + team.id,
-            (invitation ? "Payment page: " : "Team dashboard: ") + statusUrl.href,
-          ].join("\n\n"),
-          attachments: received ? [{ filename: "team-pass.png", content: (await QRCode.toBuffer(await teamPass(db, team))).toString("base64") }] : [],
+          sender,
+          replyTo: sender,
+          to: [{ email: team.captain_email }],
+          ...email,
+          headers: { idempotencyKey: job.id },
+          ...(includePass ? { attachment: [{ name: "team-pass.png", content: (await QRCode.toBuffer(await teamPass(db, team))).toString("base64") }] } : {}),
         }),
       });
-      if (!response.ok) {
+      const rejected = response.ok ? null : await response.json().catch(() => null);
+      const alreadyAccepted = rejected?.code === "duplicate_parameter" &&
+        /idempotency/i.test(rejected.message ?? "");
+      if (!response.ok && !alreadyAccepted) {
         failure = "Email provider returned HTTP " + response.status;
       } else {
         const { error: updateError } = await db.from("email_jobs").update({ sent_at: new Date().toISOString(), last_error: null })
