@@ -1,18 +1,72 @@
-# OVERWORLD / Interactive Realm Explorer
+# AndroForge '27
 
-**Purpose:** Replace the existing track-card grid with one explorable floating town. This is a standalone, high-fidelity frontend prototype, not a replacement for the landing hero or the rest of the website.
+AndroForge is the hackathon website for Andropedia at SRM Ramapuram. It serves the public event site, team registration and submissions, and the organizer, finance, entry, and judge workflows.
 
-Open `index.html` directly in a modern browser. No packages, CDN, server, or internet connection required. `assets/master.webp` is the newly generated town. The five other WebP images are optimized copies of the exact earlier full-scene character artworks (not the individual floating-island illustrations). `pixel.js` is the existing project’s pixel-glyph renderer; no font file is needed.
+## Fork and run locally
 
-## Interaction contract
-- Overview: one continuous master image, five outlined-on-hover SVG polygon hit areas, five positioned label buttons and five accessible navigation buttons below. The SVG viewBox is 1536 × 1024, exactly matching the master artwork. Keep this aspect ratio and do not use `object-fit: cover` on the master or the hotspots will drift.
-- AI: cyan brain (upper left); healthcare: hospital/red cross (upper right); cybersecurity: purple fortress (lower left); sustainability: solar/wind district (lower right); finance: gold citadel (centre). The purple portal on the rear ridge is decorative, not a sixth track.
-- Hover/focus: highlight the district outline and label. Click/tap the landmark or label: map scales toward district, then dialog expands from that district and reveals the corresponding full-scene art, description and illustrative challenge areas. Native dialog manages modal focus. Close/escape/back returns to map. Previous/next and arrow keys switch districts. Reduced motion disables camera zoom and transitions.
-- Responsive: full map remains visible at all widths. Mobile map has numbered pins and full track labels immediately below; the dialog stacks artwork over text.
-- Track selection is local demonstration state only. `realm:select` emits `{id,name}` on `.realm-explorer`. Replace with existing registration routing/state (and validate allowed IDs server-side). No real registration, problem statement, or data submission is represented here.
+1. Fork [the official repository](https://github.com/andropediarmp-a11y/androforge-website) to your GitHub account.
+2. Clone your fork, add the official repository as `upstream`, and create a branch.
 
-## Codex implementation prompt
-Use this folder as the visual and interaction source of truth for the track section. Preserve the existing `pixel-index.html` cinematic hero completely, including pinning, scroll scrubbing, artwork, typography, responsive behavior and layout. Do not modify or replace the hero. Replace only the existing track/realm card grid (and track-page equivalent if applicable) with the interactive master-town explorer from this prototype. Integrate the assets and styles as reusable components in the current frontend framework; scope styles to the new section and use the existing site header/footer instead of the prototype chrome. Reuse the exact master and five character-filled WebP artworks; do not draw new procedural islands or substitute stock/low-poly illustrations. Preserve all five polygon regions, coordinate geometry, hover/focus styling, camera-to-district transition, modal art and text layout, return transition and mobile behavior. Use the real track titles and approved descriptions from the project; the provided titles and challenge copy are illustrative, based on the five artworks. Connect selection to the actual registration workflow, preserving existing auth and backend contract. Use the native modal or an accessible equivalent with keyboard navigation, focus restoration and reduced motion. Test each of the five landmarks, labels and keyboard controls on desktop/mobile and verify the original hero has no changes. The effect is a 2D cinematic transition, not actual navigable 3D geometry.
+   ```bash
+   git clone https://github.com/YOUR_GITHUB_USERNAME/androforge-website.git
+   cd androforge-website
+   git remote add upstream https://github.com/andropediarmp-a11y/androforge-website.git
+   git switch -c your-feature
+   npm ci
+   npm run dev
+   ```
 
-## Full-image correction
-The district detail artwork must preserve its original intrinsic aspect ratio (all five supplied images are square). Use `object-fit: contain`, `height: auto`, and never apply a landscape crop or stretch to the artwork. Desktop uses a viewport-height-aware width limit; mobile uses full available width with text below. The caption is outside the image, and there is no vignette or overlay on the image. If text exceeds the viewport, scroll the dialog rather than crop the image. Preserve the original WebP assets and master map, animation, controls, and landing hero.
+3. Open [localhost:3000](http://localhost:3000). Use Node.js 24 and npm to match the development environment.
+4. For backend workflows, configure a development Supabase project as described below. For the complete visual experience, obtain the approved runtime assets from the organizers and place them under their original `public/` paths. The source-only repository excludes artwork, fonts, audio, PDFs, and reference archives.
+
+Run `npm run typecheck` and `npm run build` before opening a pull request. Push your feature branch to your fork and open the pull request against the official `main` branch. Run `npm start` after a production build to serve it locally.
+
+## Architecture
+
+The project uses Next.js App Router, React, and TypeScript. The landing page renders on the server, with client components for the hero, railway, and registration quest. The realm explorer is embedded as a same-origin iframe with shared district data and modal logic for its desktop map and mobile carousel.
+
+```text
+app/
+  page.tsx                 Public landing page
+  register/                Registration quest, receipt, and Forge Oath
+  login/                   Team sign-in
+  dashboard/               Team workspace and protected routes
+  admin/, staff/, judge/   Role-specific operational screens
+  api/[[...action]]/       API dispatcher
+lib/
+  workflow.ts              Shared event and application rules
+  round-workflow.ts        Round 1 schemas, milestones, and presentation limits
+  backend.ts               Supabase setup, QR passes, and email delivery
+  round-backend.ts         Registration, sessions, submissions, and payments
+  organizer-review.ts      Round 1 scoring, verification, and ranking
+  judging-backend.ts       Judge access and evaluations
+  project-storage.ts       Private uploads and signed presentation access
+public/
+  realm-explorer/          Standalone HTML, CSS, JS, and district data
+  audio/, fonts/           Browser-side scripts and styles
+supabase/
+  migrations/              Postgres schema, permissions, and workflow functions
+  tests/                   SQL regression checks
+```
+
+Team sign-in uses the team name and private code to establish a server-validated session. Staff sign in with Supabase Auth, and API permission checks use the staff roles in Postgres. Postgres functions enforce transactional registration, selection, payment, and attendance rules. Uploads use signed URLs and private buckets. Resend delivers transactional messages recorded in the email queue.
+
+## Configure the backend
+
+1. Use a separate Supabase project for development. Apply the SQL files in `supabase/migrations/` in filename order. Create development staff users in Supabase Auth and assign their user IDs roles in `public.staff`.
+2. Create a local, Git-ignored `.env.local`. Set the following variables using development credentials.
+
+   | Variables | Purpose |
+   | --- | --- |
+   | `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Server-only Supabase API credentials |
+   | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser client for staff sign-in and signed uploads |
+   | `APP_URL` | Use `http://localhost:3000` locally. Set the public origin in deployment. |
+   | `ENTRY_PASS_SECRET` | Stable, randomly generated server secret of at least 32 characters for team credentials and passes |
+   | `EMAIL_JOB_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` | Email worker authorization and Resend sender configuration |
+   | `EVENT_NAME`, `EVENT_REPORTING`, `EVENT_VENUE`, `EVENT_WHAT_TO_BRING`, `EVENT_ID_REQUIREMENTS` | Event details used in transactional email |
+   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Configure both for public traffic and rebuild after changing the public site key |
+
+3. Restart the dev server after editing the environment. Use the Supabase HTTPS project URL for the app. Keep the Postgres connection string in your migration environment.
+4. Before deploying, configure a verified Resend sender and a scheduler that calls `POST /api/jobs/email` with a bearer token matching `EMAIL_JOB_SECRET`. Registration attempts confirmation delivery automatically. The scheduled worker handles queued retries and date-triggered jobs.
+
+Run the SQL scripts in `supabase/tests/` after migrations on a disposable test database with the required Supabase schemas. For browser testing, use test teams and a development inbox.
