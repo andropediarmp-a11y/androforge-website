@@ -14,6 +14,8 @@ import { ProjectFields } from "../project-fields";
 import { PortalNavigation } from "../portal-navigation";
 import { MemberAvatar } from "../voxel-art";
 import TeamPortal from "./team-portal";
+import { ParticipantNotificationCenter } from "./participant-notification-center";
+import type { ParticipantNotificationPage } from "@/lib/participant-notifications";
 
 type TeamView = "dashboard" | "login" | "team" | "payment" | "submission" | "round-one" | "announcements" | "results";
 type TeamMember = RosterMember & { email?: string; phone?: string; college?: string; academic_year?: string };
@@ -39,6 +41,7 @@ type RoundStatus = {
 export default function RoundPortal({attendance=false, allowLegacy=false, view="dashboard"}:{attendance?:boolean;allowLegacy?:boolean;view?:TeamView}) {
   const [legacy,setLegacy]=useState(false);
   const [team,setTeam]=useState<RoundStatus>();
+  const [unread,setUnread]=useState(0);
   const router=useRouter();
   useEffect(()=>{if(view==="login" && team)router.replace("/dashboard");},[view,team,router]);
   const [loading,setLoading]=useState(true);
@@ -60,6 +63,16 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
     if(allowLegacy && /^[a-f0-9-]{36}$/i.test(location.hash.slice(1))){setLegacy(true);setLoading(false);}
     else void load();
   },[allowLegacy]);
+
+  const teamId = team?.id;
+  useEffect(() => {
+    if (!teamId || view === "announcements" || view === "login") return;
+    const controller = new AbortController();
+    void api<Pick<ParticipantNotificationPage, "unread">>("round/notifications?summary=1", { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setUnread(value.unread); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [teamId, view]);
 
   async function signIn(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,6 +124,9 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
 
   const dashboard = !attendance && (view === "dashboard" || view === "login");
   const current = attendance ? "/dashboard/pass" : dashboard ? "/dashboard" : "/dashboard/" + view;
+  const navigation = teamNavigation.map(([href, label]) => [
+    href, href === "/dashboard/announcements" && unread ? label + " (" + unread + " unread)" : label,
+  ] as const);
   const showPayment = dashboard || view === "payment";
   const platformFee = team?.platformFeePaise ?? 0;
   const showProjects = !attendance && (dashboard || view === "submission" || view === "round-one");
@@ -134,9 +150,9 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
       <button className="button" disabled={busy}>{busy?"Signing in…":"Sign in"}</button>
     </form>}
     {team&&<div className="portal-layout">
-      <PortalNavigation items={teamNavigation} current={current} label="Team tools">
+      <PortalNavigation items={navigation} current={current} label="Team tools">
         <button className="button secondary compact" onClick={async()=>{
-          try{await api("round/logout",json({}));setTeam(undefined);setNotice("");setError("");}
+          try{await api("round/logout",json({}));setTeam(undefined);setUnread(0);setNotice("");setError("");}
           catch(failure){setError(errorMessage(failure));}
         }}>Sign out</button>
       </PortalNavigation>
@@ -152,7 +168,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
         {team.deadline&&<p>Payment deadline {istDate(Date.parse(team.deadline)-60_000)} IST</p>}
         <div className="actions"><button className="button secondary compact" onClick={()=>void load()}>Refresh status</button></div>
       </section>
-      {view==="announcements" && <p className="panel">Check the team leader?s inbox for official event announcements.</p>}
+      {view==="announcements" && <ParticipantNotificationCenter key={team.id} onUnreadChange={setUnread} />}
       {view==="results" && <p className="panel">Final results and certificates are awaiting publication.</p>}
       {view==="submission" && team.paymentStatus!=="approved" && <p className="panel">Final submission opens for payment-verified teams during the event submission window.</p>}
       {dashboard&&<section className="panel stack">

@@ -1,0 +1,29 @@
+.heading, .meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.heading {
+  justify-content: space-between;
+}
+
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meta, .status {
+  font-size: .88em;
+}
+
+.important {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.unread {
+  border-inline-start-width: .3rem;
+}

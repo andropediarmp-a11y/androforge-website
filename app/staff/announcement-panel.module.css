@@ -1,0 +1,68 @@
+.workspace {
+  min-width: 0;
+}
+
+.composer {
+  align-items: start;
+}
+
+.composer > * {
+  min-width: 0;
+}
+
+.heading, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+
+.heading {
+  justify-content: space-between;
+}
+
+.heading h2, .preview p, .message h3 {
+  margin: 0;
+}
+
+.message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.meta, .history small {
+  font-size: .85em;
+}
+
+.history {
+  width: 100%;
+}
+
+.history th, .history td {
+  text-align: left;
+  vertical-align: top;
+}
+
+.history tbody th {
+  overflow-wrap: anywhere;
+}
+
+.history small {
+  display: block;
+  margin-top: .25rem;
+  font-weight: normal;
+}
+
+.published {
+  color: #a6da82;
+}
+
+.scheduled {
+  color: #f3cb76;
+}
+
+@media (max-width: 850px) {
+  .composer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
