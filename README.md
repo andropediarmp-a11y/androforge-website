@@ -70,5 +70,6 @@ Team sign-in uses the team name and private code to establish a server-validated
 
 3. Restart the dev server after editing the environment. Use the Supabase HTTPS project URL for the app. Keep the Postgres connection string in your migration environment.
 4. Before deploying, configure a verified Brevo sender and a scheduler that calls `POST /api/jobs/email` with a bearer token matching `EMAIL_JOB_SECRET`. Registration attempts confirmation delivery automatically. The scheduled worker handles queued retries and date-triggered jobs.
+5. Schedule `POST /api/jobs/announcements` with the same bearer token once a minute. This publishes due staff announcements to the team dashboard and processes their email queue. Teams share read status across their signed-in devices.
 
 Run the SQL scripts in `supabase/tests/` after migrations on a disposable test database with the required Supabase schemas. For browser testing, use test teams and a development inbox.

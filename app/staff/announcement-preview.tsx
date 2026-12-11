@@ -1,41 +1,28 @@
-﻿"use client";
+"use client";
 
-import { useState } from "react";
-import { textField } from "@/lib/round-frontend";
+import { api, json } from "@/lib/frontend";
+import { browserSupabase } from "@/lib/browser-supabase";
+import type { AnnouncementHistory, AnnouncementStore } from "@/lib/announcements";
+import { AnnouncementPanel } from "./announcement-panel";
 
-const audiences = ["All registered teams", "Teams with verified payment", "Judges", "Organizers"] as const;
-type Draft = { title: string; audience: string; body: string };
+async function authorization() {
+  const { data, error } = await browserSupabase().auth.getSession();
+  if (error || !data.session) throw new Error("Sign in as an administrator to manage announcements.");
+  return { Authorization: "Bearer " + data.session.access_token };
+}
+
+const store: AnnouncementStore = {
+  async list(page) {
+    return api<AnnouncementHistory>("staff/announcements?page=" + page, { headers: await authorization() });
+  },
+  async change(change) {
+    const init = json(change);
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", (await authorization()).Authorization);
+    await api("staff/announcements", { ...init, headers });
+  },
+};
 
 export function AnnouncementPreview() {
-  const [preview, setPreview] = useState<Draft>();
-  const [copied, setCopied] = useState("");
-
-  return <div className="form-grid">
-    <form className="panel stack" onSubmit={event => {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget);
-      const draft = { title: textField(form, "title"), audience: textField(form, "audience"), body: textField(form, "body") };
-      setCopied("");
-      if (draft.title && draft.body) setPreview(draft);
-    }}>
-      <h2>Draft an announcement</h2>
-      <label className="field">Title<input name="title" maxLength={150} required /></label>
-      <label className="field">Audience<select name="audience">{audiences.map(audience => <option key={audience}>{audience}</option>)}</select></label>
-      <label className="field">Message<textarea name="body" rows={7} maxLength={6000} required /></label>
-      <button className="button">Preview announcement</button>
-    </form>
-    <section className="panel stack" aria-live="polite">
-      <h2>Preview</h2>
-      {preview ? <>
-        <p>Audience · {preview.audience}</p><h3 className="break-text">{preview.title}</h3><p className="policy-text">{preview.body}</p>
-        <button className="button secondary compact" onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(preview.title + "\n\n" + preview.body);
-            setCopied("Announcement copied.");
-          } catch { setCopied("Select and copy the preview text."); }
-        }}>Copy announcement</button>
-        <p role="status">{copied}</p>
-      </> : <p>Your draft will appear here when you select Preview announcement.</p>}
-    </section>
-  </div>;
+  return <AnnouncementPanel store={store} />;
 }
