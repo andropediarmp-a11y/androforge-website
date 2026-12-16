@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <li>For invited teams, payment details and receipt screenshots to verify payments, and participant check-in records to manage venue entry.</li>
       </ul>
       <h2>Who handles your information</h2>
-      <p>Supabase stores registration and event records. Brevo delivers event emails. Cloudflare Turnstile helps prevent automated registrations.
+      <p>Supabase stores registration and event records. Google Gmail delivers event emails. Cloudflare Turnstile helps prevent automated registrations.
         Authorized organizers can download registration details for event operations. Assigned evaluators can access the submissions they review.</p>
       <h2>Help and privacy requests</h2>
       <p>Email <a href={`mailto:${andropediaSupportEmail}`}>{andropediaSupportEmail}</a> for support or to request access, correction, deletion, or withdrawal of consent.
