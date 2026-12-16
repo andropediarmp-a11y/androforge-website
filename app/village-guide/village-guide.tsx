@@ -11,15 +11,11 @@ function GuideCharacter({ active }: { active?: string }) {
   </div>;
 }
 
-function DialogueBubble({ answer = [guideGreeting], email }: { answer?: string[]; email?: string }) {
+function DialogueBubble({ answer = [guideGreeting], link }: { answer?: string[]; link?: FaqEntry["link"] }) {
   return <div className={styles.bubble}>
     <span className={styles.speaker}>Village Guide</span>
-    {answer.map((paragraph, index) => {
-      const emailIndex = email && index === 0 ? paragraph.indexOf(email) : -1;
-      return <p key={index}>{email && emailIndex >= 0 ? <>
-        {paragraph.slice(0, emailIndex)}<a href={`mailto:${email}`}>{email}</a>{paragraph.slice(emailIndex + email.length)}
-      </> : paragraph}</p>;
-    })}
+    {answer.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+    {link && <p><a href={link.href}>{link.label}</a></p>}
   </div>;
 }
 
@@ -39,7 +35,7 @@ function QuestionOption({ item, selected, select }: {
     </button>
     <div id={answerId} className={styles.inlineAnswer} data-open={selected} inert={!selected}>
       <div className={styles.inlineClip}>
-        <DialogueBubble answer={item.answer} email={item.email} />
+        <DialogueBubble answer={item.answer} link={item.link} />
       </div>
     </div>
   </li>;
@@ -58,7 +54,7 @@ export function VillageGuideFAQ({ items }: { items: FaqEntry[] }) {
     <div className={styles.scene}>
       <div className={styles.guide}>
         <GuideCharacter active={activeId} />
-        <div id="faq-guide-dialogue" className={styles.desktopDialogue}><DialogueBubble answer={active?.answer} email={active?.email} /></div>
+        <div id="faq-guide-dialogue" className={styles.desktopDialogue}><DialogueBubble answer={active?.answer} link={active?.link} /></div>
         <div className={styles.mobileWelcome}><DialogueBubble /></div>
       </div>
       <ul className={styles.questions} aria-label="Questions for the Village Guide">

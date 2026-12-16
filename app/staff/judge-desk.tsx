@@ -9,7 +9,8 @@ import Scanner from "./scanner";
 type Stage="round_one"|"final";
 type Lookup={
   team:{id:string;reference_id:string;name:string;track:string};
-  round:{rubric:{name:string;weight:number}[];opens_at:string;closes_at:string};
+  round:{rubric:{name:string;weight:number}[]};
+  scoringLocked: boolean;
   project:{id:string;title:string;repo_url:string|null;demo_url:string|null;drive_url?:string|null;file_name:string|null}|null;
   evaluation:{scores:Record<string,number>;remarks:string|null;finalized_at:string|null;weighted_score:number|null}|null;
 };
@@ -58,7 +59,6 @@ export function JudgeDesk({request}:{request:StaffApi}) {
   }
 
   const weighted=result?.round.rubric.reduce((acc,criterion)=>acc+Number(scores[criterion.name]||0)*criterion.weight/10,0);
-  const open=result && Date.now()>=Date.parse(result.round.opens_at)&&Date.now()<Date.parse(result.round.closes_at);
   return <>
     <section className="panel stack">
       <h2>Judge workspace</h2>
@@ -96,7 +96,7 @@ export function JudgeDesk({request}:{request:StaffApi}) {
         </div>
       </div>:<p>This team has no submission for this round.</p>}
       <form className="stack" onSubmit={submit} key={stage+result.team.id}>
-        <fieldset className="stack" disabled={busy||!open||!result.project||!!result.evaluation?.finalized_at}>
+        <fieldset className="stack" disabled={busy||result.scoringLocked||!result.project||!!result.evaluation?.finalized_at}>
           <legend>Your evaluation</legend>
           <div className="field-grid">{result.round.rubric.map(criterion=><label className="field" key={criterion.name}>
             {criterion.name} / 10 ({criterion.weight}%)<input type="number" min="0" max="10" step="1" value={scores[criterion.name]??""}
@@ -108,7 +108,7 @@ export function JudgeDesk({request}:{request:StaffApi}) {
             <button className="button green" value="final">Finalize evaluation</button></div>
         </fieldset>
         {result.evaluation?.finalized_at&&<p role="status">Your evaluation is finalized.</p>}
-        {!open&&<p>Judging is closed for this round.</p>}
+        {result.scoringLocked&&<p>Round 1 scores are locked after results are published.</p>}
       </form>
     </section>}
   </>;

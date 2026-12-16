@@ -1,16 +1,15 @@
-import { andropediaSupportEmail } from "@/lib/round-workflow";
 import type { EventContent } from "@/lib/workflow";
 
 export type FaqEntry = {
   id: string;
   question: string;
   answer: string[];
-  email?: string;
+  link?: { href: string; label: string };
 };
 
 export const guideGreeting = "Greetings, adventurer! Preparing for your quest? Ask me anything about ANDROFORGE.";
 
-export function registrationFaq({ logistics, contact }: Pick<EventContent, "logistics" | "contact">): FaqEntry[] {
+export function registrationFaq({ logistics }: Pick<EventContent, "logistics">): FaqEntry[] {
   return [
     {
       id: "eligibility",
@@ -41,8 +40,8 @@ export function registrationFaq({ logistics, contact }: Pick<EventContent, "logi
     {
       id: "support",
       question: "Who can I contact for help?",
-      answer: [`Email Andropedia at ${andropediaSupportEmail}.`, ...(contact ? [contact] : [])],
-      email: andropediaSupportEmail,
+      answer: ["You can call the registration support crew or email Andropedia."],
+      link: { href: "#support", label: "Go to Support & Contact" },
     },
   ];
 }

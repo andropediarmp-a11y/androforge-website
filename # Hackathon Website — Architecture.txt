@@ -1,0 +1,805 @@
+# Hackathon Website — Architecture and Implementation Specification
+
+## 1. Objective
+
+Develop a premium, immersive, Minecraft-themed hackathon website that combines cinematic visual storytelling with a practical, production-ready hackathon management platform.
+
+The website must not resemble a conventional college event website with disconnected pages, generic cards and repetitive layouts. It should feel like users are entering and exploring a Minecraft world.
+
+Use a hybrid architecture:
+
+- A single continuous, scroll-driven landing page for all public-facing information.
+- Separate dedicated routes for registration, authentication and participant operations.
+- Independent, protected interfaces for organisers and judges.
+
+Before implementation, inspect the existing codebase, components, assets, dependencies and implemented animations. Reuse existing work wherever possible instead of rebuilding everything from scratch.
+
+## 2. Website routing architecture
+
+Implement the following routing structure:
+
+| Route | Function | Access |
+|---|---|---|
+| `/` | Complete public landing page | Public |
+| `/register` | Team registration and Round 1 PPT submission | Public |
+| `/login` | Team authentication | Public |
+| `/dashboard` | Central participant dashboard | Authenticated team |
+| `/dashboard/team` | Manage team information | Authenticated team |
+| `/dashboard/round-one` | Initial PPT submission and screening status | Authenticated team |
+| `/dashboard/payment` | Registration fee payment | Shortlisted teams |
+| `/dashboard/pass` | Entry pass and unique QR code | Payment-verified teams |
+| `/dashboard/submission` | Event-day project submission | Eligible teams |
+| `/dashboard/announcements` | Official event announcements | Authenticated team |
+| `/dashboard/results` | Results and certificates | Authenticated team, after publication |
+| `/admin` | Hackathon administration | Authorised organisers |
+| `/judge` | Team evaluation platform | Authorised judges |
+
+Do not create independent public pages for About, Tracks, Timeline, Prizes, Sponsors or FAQs. These must exist as sections within the main landing page.
+
+## 3. Public landing page structure
+
+The landing page must follow this sequential structure:
+
+1. Cinematic hero
+2. About the hackathon
+3. Hackathon tracks
+4. Event timeline
+5. Prize pool and rewards
+6. Rules and eligibility
+7. Resources and PPT template
+8. Sponsors and partners
+9. Frequently asked questions
+10. Final registration call-to-action
+11. Contact information and footer
+
+Every section should feel like a natural continuation of the same Minecraft world.
+
+Avoid abrupt visual changes between sections. Use environmental transitions, layered terrain, atmospheric lighting and subtle animations to create continuity.
+
+Do not use the same card-based layout for every section.
+
+## 4. Navigation bar
+
+Create a responsive navigation bar containing:
+
+- Hackathon logo
+- About
+- Tracks
+- Timeline
+- Prizes
+- FAQ
+- Team Login
+- Register Now
+
+Public navigation links must smoothly scroll to their corresponding section IDs:
+
+- `/#about`
+- `/#tracks`
+- `/#timeline`
+- `/#prizes`
+- `/#faq`
+
+Registration and login buttons must navigate to their dedicated routes.
+
+### Navigation behaviour
+
+- Initially transparent over the cinematic hero.
+- Gradually transition into a readable background as the user scrolls.
+- Remain accessible throughout the landing page without obstructing important visuals.
+- Automatically highlight the currently visible section.
+- Provide a well-designed mobile hamburger menu.
+- Account for the navigation bar height when scrolling to anchored sections.
+- Preserve normal browser back and forward navigation.
+
+Admin and judge routes must not be displayed in the public navbar.
+
+## 5. Cinematic hero section
+
+Preserve the existing hero design and high-quality Minecraft imagery.
+
+The hero must:
+
+- Occupy the entire initial viewport.
+- Keep the primary visual subject centred across mobile, tablet and desktop.
+- Use a pinned, scroll-driven cinematic camera animation.
+- Begin with a close-up composition.
+- Progressively zoom out to reveal a larger portion of the Minecraft realm as the user scrolls.
+- Introduce subtle foreground, middle-ground and background parallax wherever supported by the existing assets.
+- Gradually transition the event title, date and registration button out of view.
+- Release the pinned section after the cinematic sequence completes.
+- Seamlessly transition into the About section.
+- Reverse naturally when the user scrolls upwards.
+
+Use GSAP ScrollTrigger or an equivalent scroll-animation solution compatible with the existing project.
+
+Do not artificially stretch images, expose empty image boundaries or replace high-quality visual assets with low-quality procedural illustrations.
+
+If an expanded panoramic image is necessary to reveal additional scenery, preserve the visual style of the existing artwork.
+
+## 6. About section
+
+Introduce the event through a visually compelling Minecraft-themed environment.
+
+Include:
+
+- Hackathon introduction
+- Event objectives
+- Organising institution and clubs
+- Event duration
+- Expected participation, where officially confirmed
+- Number of tracks
+- Event format
+- Venue information
+
+Present event statistics using animated counters or environmental elements rather than a generic statistics dashboard.
+
+Maintain excellent text readability despite the decorative environment.
+
+Do not invent dates, participation figures or other event information. Store unconfirmed details in a central configuration file.
+
+## 7. Interactive hackathon tracks section
+
+Preserve and enhance the existing master floating realm concept.
+
+### Master realm
+
+Create a unified floating Minecraft island resembling a town divided into five distinct regions.
+
+Each region represents one hackathon track and must contain recognisable environmental or architectural references to its respective domain.
+
+The five regions should feel organically connected rather than appearing as five unrelated floating cards.
+
+### Interaction
+
+When users hover over a region on desktop:
+
+- Highlight the selected region.
+- Display the corresponding track name.
+- Introduce a subtle elevation, glow or environmental animation.
+
+When users click or tap a region:
+
+- Smoothly transition from the master realm into the selected sub-realm.
+- Display the existing high-quality track-specific artwork featuring Minecraft characters living within their respective environments.
+- Present the track description, relevant problem areas and example innovation opportunities next to the artwork.
+- Provide a clear option to return to the master realm.
+
+### Image requirements
+
+- Preserve the complete original track artwork.
+- Ensure characters are fully visible.
+- Do not crop heads, bodies or important environmental details.
+- Use responsive aspect-ratio containers and appropriate object-fit behaviour.
+- On mobile, stack the artwork and description vertically when necessary.
+- Do not regenerate or substitute the existing approved artwork without explicit permission.
+
+The entire track exploration experience must remain within the landing page. Do not navigate users to a separate route for every track.
+
+## 8. Event timeline
+
+Design the timeline as a journey through the Minecraft world.
+
+Include the following event milestones:
+
+1. Registration opens
+2. Registration and Round 1 PPT submission deadline
+3. Initial screening and evaluation
+4. Shortlisted teams announcement
+5. Payment and participation confirmation
+6. Hackathon reporting and check-in
+7. Development and mentoring
+8. Final project submission
+9. Final evaluation
+10. Results and prize distribution
+
+Possible visual treatments include a Minecraft railway, connected village landmarks, an adventure map or a path through different biomes.
+
+Animate milestone appearances based on scroll position while keeping dates and descriptions readable.
+
+Use a simplified vertical timeline on mobile when required.
+
+## 9. Prize pool and rewards
+
+Create a visually distinctive treasure-themed section.
+
+Possible environmental references include treasure chests, emeralds, diamonds and trophy monuments.
+
+Display:
+
+- Total prize pool
+- First, second and third prizes
+- Track-specific awards, if applicable
+- Participation certificates
+- Additional sponsor benefits, if confirmed
+
+Do not use excessive glowing effects or distracting animations.
+
+Use only confirmed prize amounts.
+
+## 10. Rules, eligibility and resources
+
+Include clearly accessible information covering:
+
+- Participant eligibility
+- Minimum and maximum team size
+- Inter-college team eligibility
+- Registration deadlines
+- Round 1 submission requirements
+- PPT format and file-size restrictions
+- Evaluation criteria
+- Code of conduct
+- Originality and plagiarism policies
+- Hackathon participation requirements
+
+Provide downloadable resources such as:
+
+- Round 1 PPT template
+- Hackathon rulebook
+- Submission guidelines
+- Event schedule
+
+Keep this section practical and readable. Important rules must not be hidden behind decorative animations.
+
+## 11. Sponsors and partners
+
+Create a dedicated section for sponsors, organising clubs and institutional partners.
+
+Support configurable sponsor categories such as:
+
+- Title sponsor
+- Platinum sponsor
+- Gold sponsor
+- Silver sponsor
+- Technical partners
+- Community partners
+
+Maintain original sponsor logo proportions and brand colours.
+
+Do not create fictional sponsors or use placeholder company logos in production.
+
+## 12. FAQ and final call-to-action
+
+Implement an accessible FAQ accordion covering registration, team size, PPT submission, selection, payment, venue and participation requirements.
+
+After the FAQ section, create a strong final registration call-to-action.
+
+The final section should feel like reaching the entrance to the next stage of the Minecraft adventure.
+
+Include:
+
+- Register Your Team button
+- Registration deadline
+- Team Login option
+- Organiser contact information
+- Official social media links
+
+## 13. Team registration page
+
+Route: `/register`
+
+Implement a dedicated, responsive, multi-step team registration form.
+
+### Step 1 — Team information
+
+- Team name
+- Selected hackathon track
+- Institution or college
+- Number of team members
+
+### Step 2 — Team leader information
+
+- Full name
+- Email address
+- Phone number
+- Institution
+- Department
+- Year of study
+
+Verify the team leader's email address using an OTP or secure email verification flow.
+
+### Step 3 — Team member information
+
+Dynamically generate member fields based on the selected team size.
+
+Collect:
+
+- Full name
+- Email address
+- Phone number, if required
+- Institution
+- Department
+- Year of study
+
+Prevent duplicate members within the same registration.
+
+### Step 4 — Project information
+
+- Project title
+- Selected track
+- Problem statement
+- Proposed solution
+- Project abstract
+
+### Step 5 — Round 1 PPT submission
+
+- Download official PPT template.
+- Upload the completed presentation.
+- Display accepted file formats and maximum file size.
+- Show upload progress.
+- Allow users to remove or replace uploaded files.
+- Validate files on both client and server.
+
+Store uploaded presentations securely rather than embedding them directly in database records.
+
+### Step 6 — Review and submit
+
+Display all entered information for verification.
+
+Require acceptance of the registration declaration, privacy notice and event rules.
+
+Upon successful registration:
+
+- Generate a unique team ID.
+- Create the team account.
+- Securely associate the uploaded presentation with the team.
+- Send a confirmation email to the team leader.
+- Display the successful submission status.
+- Provide access to the participant dashboard.
+
+Support saving registration progress so accidental refreshes do not cause unnecessary data loss.
+
+## 14. Participant authentication
+
+Route: `/login`
+
+Provide a secure team-leader authentication mechanism using email OTP, magic link or another authentication solution already supported by the project.
+
+The team ID may be used as a convenient identifier, but it must never be treated as sufficient authentication by itself.
+
+Implement:
+
+- Session persistence
+- Secure logout
+- Authentication expiry handling
+- Rate limiting for OTP requests
+- Account recovery
+- Protected dashboard routes
+
+Prevent one team from accessing another team's data.
+
+## 15. Participant dashboard
+
+Route: `/dashboard`
+
+The participant dashboard must function as the central hub for the entire hackathon lifecycle.
+
+Display:
+
+- Team name
+- Unique team ID
+- Selected track
+- Registration status
+- Round 1 PPT submission status
+- Shortlisting status
+- Payment status
+- Upcoming deadlines
+- Announcements
+- Available actions
+
+Provide a visual progress tracker showing:
+
+Registration → PPT Submission → Screening → Shortlisting → Payment → Check-in → Final Submission → Results
+
+The dashboard should retain subtle Minecraft branding but prioritise functionality, clarity and accessibility.
+
+Do not apply heavy cinematic animations to operational pages.
+
+## 16. Dynamic feature unlocking
+
+Implement a server-enforced event lifecycle and team status system.
+
+The participant dashboard must dynamically enable functionality based on the team's current status and event phase.
+
+### Stage 1 — Registration
+
+Enable:
+
+- Team details
+- Round 1 PPT submission
+- Registration confirmation
+- Announcements
+
+### Stage 2 — Screening
+
+Enable:
+
+- Submission status
+- Team details in read-only mode after the editing deadline
+- Announcements
+
+### Stage 3 — Shortlisting
+
+For shortlisted teams, unlock:
+
+- Selection confirmation
+- Payment portal
+- Venue information
+
+For non-shortlisted teams, display the official selection outcome and any applicable organiser messages.
+
+### Stage 4 — Payment verification
+
+After successful payment verification, unlock:
+
+- Participation confirmation
+- Entry QR code
+- Event instructions
+- Reporting details
+
+### Stage 5 — Event day
+
+Unlock eligible teams' access to:
+
+- Attendance status
+- Final PPT submission
+- GitHub repository submission
+- Additional project demonstration links
+- Submission deadlines
+
+### Stage 6 — Event completion
+
+Unlock:
+
+- Published results
+- Certificates, where available
+- Event feedback
+
+Do not rely only on frontend visibility to restrict access. Enforce permissions and eligibility on the backend.
+
+## 17. Payment portal
+
+Route: `/dashboard/payment`
+
+Collect payment only from shortlisted teams, unless the organisers configure a different registration policy.
+
+Do not integrate a payment gateway.
+
+Instead:
+
+- Display the official UPI QR code.
+- Display the payable amount and payment instructions.
+- Allow participants to upload their payment screenshot.
+- Collect the UTR or transaction reference number.
+- Collect transaction date and time.
+- Collect relevant sender bank details without requesting sensitive banking credentials.
+- Submit payment information for organiser verification.
+
+Support the following payment states:
+
+- Not submitted
+- Pending verification
+- Verified
+- Rejected
+- Resubmission required
+
+Prevent duplicate transaction references from being accepted without organiser review.
+
+Never mark a payment as verified solely because a screenshot was uploaded.
+
+Send an official participation confirmation email after successful verification.
+
+## 18. Entry QR code and attendance
+
+Route: `/dashboard/pass`
+
+Generate a unique, securely verifiable QR code for each confirmed team.
+
+The entry pass must contain:
+
+- Team name
+- Team ID
+- Track
+- Member details
+- Reporting information
+- Unique QR code
+
+Allow teams to download or display the pass on their phones.
+
+When an authorised organiser scans the QR code at the venue:
+
+- Verify the team's registration and payment status.
+- Retrieve team information.
+- Record check-in.
+- Record individual member attendance if required.
+- Prevent duplicate attendance records.
+- Update the participant dashboard.
+
+Do not embed sensitive personal information directly into the QR code. Use an opaque, securely verifiable identifier.
+
+## 19. Event-day project submission
+
+Route: `/dashboard/submission`
+
+Allow eligible teams to submit:
+
+- Final project title
+- Final PPT
+- GitHub repository URL
+- Live deployment URL
+- Demo video URL
+- Project description
+- Additional supporting files, if required
+
+If organisers issue a unique submission code, securely associate it with the authenticated team and validate it on the server.
+
+Provide:
+
+- Submission countdown
+- Upload progress
+- Input validation
+- Submission history
+- Confirmation receipt
+- Editing until the configured deadline
+
+Automatically lock submissions once the deadline has passed, with authorised organiser overrides when necessary.
+
+## 20. Organiser and judge interfaces
+
+Keep these interfaces separate from the public-facing website.
+
+### Organiser portal — `/admin`
+
+Provide an architectural foundation for:
+
+- Registration management
+- Round 1 PPT screening
+- Shortlisting
+- Payment verification
+- Attendance scanning
+- Team management
+- Announcements
+- Submission management
+- Judge assignment
+- Result publication
+- Certificate distribution
+- Data export
+- Audit logs
+
+### Judge portal — `/judge`
+
+Provide an architectural foundation for:
+
+- Secure judge authentication
+- Assigned team listings
+- Team identification through QR scanning
+- Project information and submission access
+- Evaluation criteria
+- Individual scoring out of 10
+- Evaluation comments
+- Submission and locking of scores
+
+Evaluation criteria should be configurable by organisers.
+
+Examples include innovation, technical implementation, feasibility, cost efficiency, impact and presentation quality.
+
+Judges must not be able to access unrelated administrative functions.
+
+Do not expose private evaluation scores or comments to participants unless explicitly published by organisers.
+
+## 21. Design system and visual consistency
+
+Maintain a cohesive Minecraft-inspired design system across the website.
+
+Public-facing experience:
+
+- Cinematic environments
+- Realistic Minecraft-style textures and lighting
+- High-quality artwork
+- Atmospheric effects
+- Scroll-driven storytelling
+- Environment-based interactions
+- Carefully selected pixel-inspired typography
+
+Functional pages:
+
+- Clean forms
+- Readable typography
+- Clear status indicators
+- Accessible navigation
+- Consistent Minecraft-inspired accents
+- Minimal decorative distractions
+
+Avoid:
+
+- Generic AI-generated gradients
+- Excessive glassmorphism
+- Repetitive rounded cards
+- Low-quality voxel illustrations
+- Unnecessary floating particles
+- Excessive animations
+- Poor text contrast
+- Inconsistent visual styles
+
+Prioritise visual authenticity over adding more effects.
+
+## 22. Responsive design
+
+Treat mobile responsiveness as a primary requirement.
+
+Test at minimum:
+
+- 360 × 800
+- 390 × 844
+- 768 × 1024
+- 1280 × 720
+- 1440 × 900
+- 1920 × 1080
+
+Ensure:
+
+- Centred hero composition.
+- Touch-friendly track exploration.
+- Fully visible track artwork.
+- No unintended horizontal scrolling.
+- Readable typography.
+- Responsive registration forms.
+- Accessible navigation.
+- Smooth transitions.
+- Proper handling of mobile browser viewport changes.
+
+Do not simply shrink the desktop layout to fit mobile screens.
+
+Adapt compositions, interactions and layouts where necessary.
+
+## 23. Performance optimisation
+
+The website will contain high-resolution artwork and complex animations. Optimise aggressively without compromising visual quality.
+
+Implement:
+
+- WebP or AVIF image assets where appropriate.
+- Responsive image sizes.
+- Lazy loading for below-the-fold imagery.
+- Prioritised loading of the hero artwork.
+- Route-based code splitting.
+- Deferred loading of heavy animation components.
+- GPU-friendly transform and opacity animations.
+- Cleanup of animation listeners when components unmount.
+- Reduced-motion support.
+- Efficient loading states.
+- Appropriate caching.
+
+Avoid loading all track-specific assets, dashboards and administrative components during the initial landing-page load.
+
+The website must remain usable on mid-range Android devices and ordinary mobile networks.
+
+## 24. Backend and application architecture
+
+Reuse the existing framework, authentication provider, database and deployment infrastructure where suitable.
+
+Maintain a modular structure separating:
+
+- Public landing-page components
+- Registration components
+- Authentication
+- Participant dashboard
+- Organiser dashboard
+- Judge dashboard
+- API services
+- Database operations
+- File storage
+- Email services
+- QR code services
+- Animation utilities
+- Shared design system
+- Event configuration
+
+Maintain a central configuration source for:
+
+- Hackathon name
+- Event dates
+- Track names and descriptions
+- Registration deadlines
+- Team size limits
+- Payment amount
+- Submission limits
+- Venue
+- Prize information
+- Contact details
+- Current event phase
+
+Create appropriate database models for teams, members, submissions, payments, attendance, users, announcements, judges and evaluations.
+
+Implement server-side validation, role-based access control, secure file storage, rate limiting and audit logging for sensitive operations.
+
+Never expose database credentials, service secrets or administrative API keys to the frontend.
+
+## 25. Implementation phases
+
+Do not attempt to rebuild the entire application indiscriminately.
+
+Implement in the following order:
+
+### Phase 1 — Public architecture
+
+- Inspect the current project.
+- Preserve existing approved hero and track designs.
+- Consolidate public information into a single landing page.
+- Implement anchored navigation.
+- Establish dedicated functional routes.
+- Improve responsive layouts and section transitions.
+
+### Phase 2 — Registration and Round 1
+
+- Implement the multi-step registration form.
+- Implement team-leader authentication.
+- Implement PPT upload.
+- Generate unique team IDs.
+- Implement confirmation emails.
+- Build the initial participant dashboard.
+
+### Phase 3 — Shortlisting and confirmation
+
+- Implement selection status management.
+- Implement payment submission and manual verification.
+- Implement entry QR codes.
+- Implement conditional feature unlocking.
+
+### Phase 4 — Event-day operations
+
+- Implement attendance scanning.
+- Implement final submissions.
+- Implement organiser tools.
+- Implement judge evaluation interfaces.
+
+### Phase 5 — Testing and optimisation
+
+- Perform functional testing.
+- Perform responsive testing.
+- Validate permissions and authentication.
+- Optimise asset loading and animations.
+- Verify the complete participant lifecycle.
+
+## 26. Testing and acceptance criteria
+
+Use Playwright or equivalent browser automation to test the application.
+
+Capture desktop and mobile screenshots of the landing page and functional interfaces.
+
+Verify that:
+
+- Navbar links scroll to the correct sections.
+- Hero animations work in both scroll directions.
+- Track interactions work with mouse and touch.
+- Complete track artwork remains visible.
+- Registration forms validate inputs.
+- Valid PPT files can be uploaded.
+- Invalid submissions are rejected.
+- Teams can authenticate and access their own dashboards.
+- Locked features cannot be accessed through direct URLs or unauthorised API requests.
+- Payment verification correctly controls entry-pass availability.
+- QR codes cannot be used to access unauthorised data.
+- Event deadlines are enforced by the server.
+- Existing functionality is not broken.
+- There are no unexpected console errors or horizontal overflow.
+
+Iteratively fix visual and functional defects before marking a phase complete.
+
+## 27. Final implementation instructions
+
+Begin by analysing the existing repository and identifying:
+
+1. What is already implemented.
+2. Which existing components can be reused.
+3. What needs to be restructured.
+4. Which assets must be preserved.
+5. Which backend functionalities are missing.
+6. Which dependencies are genuinely required.
+
+Create a concise implementation plan and then proceed with Phase 1.
+
+Do not unnecessarily modify approved visual designs, replace high-quality artwork, delete existing functionality or change the project's technology stack.
+
+Do not invent event information. Use clearly identified configurable placeholders for details that have not yet been finalised.
+
+The ultimate goal is to create a website that feels like an interactive Minecraft adventure on the public-facing side and functions like a complete hackathon management platform on the operational side.

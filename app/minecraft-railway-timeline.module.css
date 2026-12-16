@@ -43,6 +43,19 @@
   clip-path: polygon(0 38%, 40% 38%, 50% 0, 60% 38%, 100% 38%, 100% 62%, 60% 62%, 50% 100%, 40% 62%, 0 62%);
 }
 
+.soundControl {
+  display: block;
+  margin: 0 auto 12px;
+  padding: 7px 12px;
+  border: 2px solid #98704a;
+  background: #2c2019;
+  color: #ffdc99;
+  font: inherit;
+  cursor: pointer;
+}
+.soundControl:hover, .soundControl:focus-visible { border-color: #ffdc99; }
+.soundControl[aria-pressed="true"] { background: #354722; border-color: #b3c17d; }
+
 .journey[data-rail-pinned] {
   height: calc(var(--rail-live-height) + var(--rail-travel));
 }

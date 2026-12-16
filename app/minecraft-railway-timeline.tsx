@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { roundTimeline } from "@/lib/round-workflow";
 import styles from "./minecraft-railway-timeline.module.css";
+import { createRailwaySound } from "./railway-sound";
 
 type Milestone = (typeof roundTimeline)[number];
 type Point = { x: number; y: number };
@@ -102,6 +103,30 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
   const center = useRef<SVGPathElement>(null);
   const couplings = useRef<SVGPathElement>(null);
   const id = useId();
+  const context = useRef<AudioContext | null>(null);
+  const sound = useRef<ReturnType<typeof createRailwaySound> | null>(null);
+  const soundEnabled = useRef(false);
+  const [soundOn, setSoundOn] = useState(false);
+
+  function toggleSound() {
+    if (soundEnabled.current) {
+      soundEnabled.current = false;
+      setSoundOn(false);
+      sound.current?.quiet();
+      return;
+    }
+    if (!window.AudioContext) return;
+    const audio = context.current ?? new AudioContext();
+    context.current = audio;
+    sound.current ??= createRailwaySound(audio);
+    soundEnabled.current = true;
+    setSoundOn(true);
+    void audio.resume().catch(() => {
+      if (context.current !== audio) return;
+      soundEnabled.current = false;
+      setSoundOn(false);
+    });
+  }
 
   useEffect(() => {
     const run = journey.current;
@@ -122,8 +147,16 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
     let pinnedTravel = 0;
     let pinTop = 0;
     let carSpacing = 0;
+    let lastOffset: number | undefined;
+    let lastFrame = 0;
+    let soundStop: number | undefined;
 
-    function render() {
+    function quietTrain() {
+      window.clearTimeout(soundStop);
+      sound.current?.quiet();
+    }
+
+    function render(now: number) {
       frame = 0;
       if (!run || !area || !path || !length) return;
       const box = area.getBoundingClientRect();
@@ -134,6 +167,18 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
       const leadIn = carSpacing * (train.length - 1);
       const offset = leadIn + (length - leadIn) * progress;
       const desktop = desktopQuery.matches;
+      const moved = lastOffset === undefined ? 0 : Math.abs(offset - lastOffset);
+      const speed = moved * 1000 / Math.max(16, now - lastFrame);
+      lastOffset = offset;
+      lastFrame = now;
+      if (soundEnabled.current && sound.current && moved > 0.4 && !reduced.matches && !document.hidden) {
+        const cartY = box.top + path.getPointAtLength(offset).y * box.height / area.clientHeight;
+        if (cartY > 0 && cartY < innerHeight) {
+          sound.current.move(speed);
+          window.clearTimeout(soundStop);
+          soundStop = window.setTimeout(quietTrain, 130);
+        } else quietTrain();
+      } else if (reduced.matches) quietTrain();
       const links: string[] = [];
       train.forEach((car, index) => {
         const carOffset = offset - index * carSpacing;
@@ -161,6 +206,8 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
 
     function measure() {
       if (!run || !area || !svg || !path || !area.clientWidth || !area.clientHeight) return;
+      lastOffset = undefined;
+      quietTrain();
       const desktop = desktopQuery.matches;
       const navigation = document.querySelector<HTMLElement>(".landing-nav");
       pinTop = (navigation?.offsetHeight ?? 64) + 12;
@@ -213,6 +260,7 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
     reduced.addEventListener("change", measure);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", measure, { passive: true });
+    document.addEventListener("visibilitychange", quietTrain);
     measure();
     return () => {
       observer.disconnect();
@@ -220,7 +268,12 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
       reduced.removeEventListener("change", measure);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
+      document.removeEventListener("visibilitychange", quietTrain);
       cancelAnimationFrame(frame);
+      quietTrain();
+      if (context.current) void context.current.close().catch(() => {});
+      context.current = null;
+      sound.current = null;
     };
   }, []);
 
@@ -229,6 +282,9 @@ export function MinecraftRailwayTimeline({ now }: { now: number }) {
       <img src={assets + "heading-frame.webp"} alt="" width={663} height={175} loading="lazy" />
       <h2 id="timeline-heading">Event Timeline</h2>
     </header>
+    <button type="button" className={styles.soundControl} aria-pressed={soundOn} onClick={toggleSound}>
+      Rail sound
+    </button>
     <div className={styles.journey} ref={journey} data-rail-journey>
     <div className={styles.viewport}>
     <div className={styles.railway} ref={scene}>
