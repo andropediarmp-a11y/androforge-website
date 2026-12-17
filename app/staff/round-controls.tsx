@@ -15,7 +15,7 @@ type Settings = {
 };
 type Stage = "round_one"|"final";
 type JudgeSummary = {
-  config:{rubric:{name:string;weight:number}[];opens_at:string;closes_at:string}|null;
+  config:{rubric:{name:string;weight:number}[]}|null;
   totals:{team_id:string;name:string;assigned:number;finalized:number;average:number|null}[];
   judges:{user_id:string}[];
 };
@@ -143,16 +143,12 @@ export function RoundControls({request,scoresOnly=false}:{request:StaffApi;score
           const rubric=textField(form,"rubric").split("\n").filter(Boolean).map(line=>{
             const [name,weight]=line.split("|");return {name:name.trim(),weight:Number(weight)};
           });
-          void act("round/admin/rubric",{stage,rubric,opens:ist(textField(form,"opens")),closes:ist(textField(form,"closes"))},"Rubric saved.");
+          void act("round/admin/rubric",{stage,rubric},"Rubric saved.");
         }}>
           <label className="field">Criteria and weights (name | weight, one per line)<textarea name="rubric" required
             defaultValue={summary.config?.rubric.map(item=>item.name+" | "+item.weight).join("\n")??suggested}/></label>
-          <div className="field-grid">
-            <label className="field">Judging opens (IST)<input name="opens" type="datetime-local" required defaultValue={localDate(summary.config?.opens_at)}/></label>
-            <label className="field">Judging closes (IST)<input name="closes" type="datetime-local" required defaultValue={localDate(summary.config?.closes_at)}/></label>
-          </div>
-          <p>Weights must total 100. The first assignment freezes the rubric and judging window.</p>
-          <button className="button green" disabled={busy}>Save rubric and window</button>
+          <p>Weights must total 100. The first assignment freezes the rubric.</p>
+          <button className="button green" disabled={busy}>Save rubric</button>
         </form>}
         {summary?.judges.length ? <form className="stack" onSubmit={event=>{
           event.preventDefault();const form=new FormData(event.currentTarget);

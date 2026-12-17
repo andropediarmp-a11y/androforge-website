@@ -7,6 +7,7 @@ import type { EventContent } from "@/lib/workflow";
 import { tracks } from "./event";
 import { MinecraftRailwayTimeline } from "./minecraft-railway-timeline";
 import { QuestCodex, type CodexCriterion } from "./quest-codex";
+import { SupportContact } from "./support-contact";
 import { registrationFaq } from "./village-guide/faq.data";
 import { VillageGuideFAQ } from "./village-guide/village-guide";
 
@@ -55,11 +56,12 @@ export function EventGuide({ content, codex }: {
       {content.mentors && <div className="panel stack"><h3>Mentors</h3><p className="policy-text">{content.mentors}</p></div>}
     </section>
     <VillageGuideFAQ items={registrationFaq(content)} />
+    <SupportContact />
   </>;
 }
 
 export function WorldFooter({contact}:{contact?:string}) {
-  return <footer><div id="support" className="shell footer"><span>Andropedia &middot; SRM Ramapuram</span>
+  return <footer><div className="shell footer"><span>Andropedia &middot; SRM Ramapuram</span>
     <p className="policy-text"><a href={`mailto:${andropediaSupportEmail}`}>{andropediaSupportEmail}</a>
       {contact && <><br />{contact}</>}</p>
     <nav className="actions" aria-label="Staff access"><Link href="/admin">Staff sign-in</Link><Link href="/judge">Judge sign-in</Link></nav>

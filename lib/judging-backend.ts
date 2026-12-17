@@ -28,17 +28,25 @@ export async function handleJudgingRequest(db: Database, request: Request, actio
     if (!team) throw new HttpError(404,"Team not found");
     await checkAssignment(db,id,team.id,input.stage);
     if (input.stage==="final" && team.payment_status!=="approved") throw new HttpError(403,"Team payment is unverified");
-    const [round, project, evaluation] = await Promise.all([
-      db.from("judging_rounds").select("rubric,opens_at,closes_at").eq("stage",input.stage).single(),
+    const [round, project, evaluation, publication] = await Promise.all([
+      db.from("judging_rounds").select("rubric").eq("stage",input.stage).single(),
       db.from("project_submissions").select("id,title,repo_url,demo_url,drive_url,file_name,created_at").eq("team_id",team.id)
         .eq("stage",input.stage).order("version",{ascending:false}).limit(1).maybeSingle(),
-      db.from("judge_evaluations").select("scores,remarks,finalized_at,weighted_score")
+      db.from("judge_evaluations").select("submission_id,scores,remarks,finalized_at,weighted_score")
         .eq("judge_id",id).eq("team_id",team.id).eq("stage",input.stage).maybeSingle(),
+      input.stage === "round_one"
+        ? db.from("round_settings").select("results_published_at").eq("singleton",true).single()
+        : null,
     ]);
     if (round.error) throw round.error;
     if (project.error) throw project.error;
     if (evaluation.error) throw evaluation.error;
-    return Response.json({ team, round:round.data, project:project.data, evaluation:evaluation.data });
+    if (publication?.error) throw publication.error;
+    return Response.json({
+      team, round: round.data, project: project.data,
+      evaluation: evaluation.data?.submission_id === project.data?.id ? evaluation.data : null,
+      scoringLocked: Boolean(publication?.data?.results_published_at),
+    });
   }
 
   if (action === "round/judge/presentation" && method === "POST") {
@@ -71,7 +79,7 @@ export async function handleJudgingRequest(db: Database, request: Request, actio
     await staff(db,request,["admin"]);
     const stage = stageInput.parse(new URL(request.url).searchParams.get("stage"));
     const [config, totals, judges] = await Promise.all([
-      db.from("judging_rounds").select("rubric,opens_at,closes_at").eq("stage",stage).maybeSingle(),
+      db.from("judging_rounds").select("rubric").eq("stage",stage).maybeSingle(),
       db.rpc("judging_overview",{p_stage:stage}),
       db.from("staff").select("user_id").eq("role","judge").order("user_id"),
     ]);
@@ -84,9 +92,9 @@ export async function handleJudgingRequest(db: Database, request: Request, actio
   if (action === "round/admin/rubric" && method === "POST") {
     const { id } = await staff(db,request,["admin"]);
     const input = z.object({
-      stage:stageInput,rubric:criteriaInput,opens:z.iso.datetime({offset:true}),closes:z.iso.datetime({offset:true}),
-    }).refine(value=>Date.parse(value.closes)>Date.parse(value.opens),"Judging must close after it opens").parse(await readJson(request));
-    const result=await db.rpc("configure_judging",{p_admin:id,p_stage:input.stage,p_rubric:input.rubric,p_opens:input.opens,p_closes:input.closes});
+      stage:stageInput,rubric:criteriaInput,
+    }).parse(await readJson(request));
+    const result=await db.rpc("configure_judging",{p_admin:id,p_stage:input.stage,p_rubric:input.rubric,p_opens:"-infinity",p_closes:"infinity"});
     if (result.error) throw result.error;
     return Response.json({ result:result.data },{status:result.data==="saved"?200:409});
   }

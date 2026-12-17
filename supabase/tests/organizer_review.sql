@@ -48,17 +48,16 @@ begin
   assert public.save_project_submission(team_ids[1],'round_one',gen_random_uuid(),project)->>'result'='saved','submit latest evidence';
   select id into submission_id from public.project_submissions p where p.team_id=team_ids[1] and version=2;
   submission_ids[1]:=submission_id;
-  assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,scores,'')='submissions_still_open','no premature scoring';
-
-  update public.round_settings set round_one_closes_at=now()-interval '30 minutes',results_open_at=now()-interval '5 minutes' where singleton;
-  assert public.publish_scored_round_results(team_ids[1:60],admin_id)='reviews_incomplete','publication requires every review';
-  assert public.record_organizer_review(judge_id,team_ids[1],submission_ids[1],1,scores,'')='access_denied','organizer-only scoring';
+  assert public.publish_scored_round_results(team_ids[1:60],admin_id)='outside_results_window','participant release stays scheduled';
   assert public.record_organizer_review(admin_id,team_ids[1],old_revision,1,scores,'')='submission_updated','score follows latest revision';
   assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],2,scores,'')='review_order_changed','cannot skip the first score';
   assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,'{"Innovation":8.5,"Presentation":8}','')='invalid_scores','integer score bounds';
   assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,'{"Innovation":10}','')='invalid_scores','every criterion scored';
+  assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,scores,'Initial scoring')='saved','staff can score while submissions are open';
 
-  assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,scores,'Initial scoring')='saved','initial review';
+  update public.round_settings set round_one_closes_at=now()-interval '30 minutes',results_open_at=now()-interval '5 minutes' where singleton;
+  assert public.publish_scored_round_results(team_ids[1:60],admin_id)='reviews_incomplete','publication requires every review';
+  assert public.record_organizer_review(judge_id,team_ids[1],submission_ids[1],1,scores,'')='access_denied','organizer-only scoring';
   assert public.configure_organizer_rubric(admin_id,rubric)='rubric_frozen','shared rubric freezes when scoring begins';
   assert public.record_organizer_review(admin_id,team_ids[1],submission_ids[1],1,scores,'')='review_order_changed','retry does not duplicate a pass';
   assert public.record_organizer_review(second_admin,team_ids[1],submission_ids[1],2,higher,'Rechecked with evidence')='saved','first re-verification';

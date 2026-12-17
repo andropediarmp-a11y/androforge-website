@@ -67,7 +67,7 @@ function Scorecard({ workspace, rubric, open, onSave }: {
   const [busy, setBusy] = useState(false);
   const pass = workspace.team.completed_passes + 1;
   if (pass > 3) return <p className="notice success">Verified score {scoreText(workspace.team.final_score ?? 0)} / 100</p>;
-  if (!open) return <p className="notice">Scoring opens after the Round 1 submission deadline.</p>;
+  if (!open) return <p className="notice">Round 1 scores are locked after results are published.</p>;
   if (!rubric.length) return <p className="notice">Save the scoring rubric before recording the first review.</p>;
 
   const total = rubric.reduce((sum, criterion) => sum + Number(values[criterion.name] || 0) * criterion.weight / 10, 0);
@@ -157,7 +157,7 @@ export function RoundReviewDesk({ request }: { request: StaffApi }) {
     try {
       await request(endpoint + "/rubric", json({ rubric }));
       setRevision(current => current + 1);
-      setNotice("Rubric saved. Scoring begins after Round 1 closes.");
+      setNotice("Rubric saved. You can score submitted projects now.");
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {

@@ -147,7 +147,7 @@ begin
   assert public.save_project_submission(ids[1],'final',gen_random_uuid(),project)->>'result'='saved','paid team final submission';
 
   assert public.configure_judging(admin_id,'final','[{"name":"Innovation","weight":60},{"name":"Presentation","weight":40}]',
-    now()-interval '1 hour',now()+interval '1 hour')='saved','judging rubric configuration';
+    now()+interval '1 day',now()+interval '2 days')='saved','judging rubric configuration';
   assert public.assign_judge(admin_id,judge_id,ids[1],'final')='assigned','assign judge to paid team';
   assert public.configure_judging(admin_id,'final','[]',now(),now()+interval '1 hour')='rubric_frozen','rubric freezes at assignment';
   select id into judge_project from public.project_submissions where team_id=ids[1] and stage='final';
@@ -155,7 +155,7 @@ begin
     'unassigned judge blocked';
   assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":8,"Presentation":11}',null,true)='invalid_scores','range validation';
   assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":8}',null,true)='complete_all_scores','all final scores required';
-  assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":8}',null,false)='saved','partial draft';
+  assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":8}',null,false)='saved','partial draft before legacy judging window';
   assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":8,"Presentation":9}',null,true)='finalized','judge submits once';
   assert public.record_evaluation(judge_id,ids[1],'final',judge_project,'{"Innovation":10,"Presentation":10}',null,true)='already_finalized','duplicate final blocked';
   assert (select average=84 and finalized=1 from public.judging_overview('final') where team_id=ids[1]),'weighted score';

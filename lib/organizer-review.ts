@@ -42,7 +42,7 @@ export async function handleOrganizerReview(db: Database, request: Request, acti
         closesAt: settings.round_one_closes_at,
         resultsOpenAt: settings.results_open_at,
         resultsPublishedAt: settings.results_published_at,
-        canScore: Date.now() >= Date.parse(settings.round_one_closes_at) && !settings.results_published_at,
+        canScore: !settings.results_published_at,
         canPublish: Date.now() >= Date.parse(settings.results_open_at) && Date.now() < Date.parse(settings.primary_closes_at)
           && !settings.results_published_at,
       },
