@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, attendanceTime, errorMessage, istDate, json, paymentDetails, paymentLabels, rupees, type RosterMember } from "@/lib/frontend";
 import { browserSupabase } from "@/lib/browser-supabase";
@@ -75,15 +74,14 @@ function RevisionHistory({ latest }: { latest: ProjectReceipt }) {
   </details>;
 }
 
-export default function RoundPortal({attendance=false, allowLegacy=false, view="dashboard", loginDestination="/dashboard"}:{
+export default function RoundPortal({attendance=false, allowLegacy=false, view="dashboard", loginDestination="/dashboard", initialTeam}:{
   attendance?: boolean; allowLegacy?: boolean; view?: TeamView; loginDestination?: DashboardDestination;
+  initialTeam?: RoundStatus;
 }) {
   const [legacy,setLegacy]=useState(false);
-  const [team,setTeam]=useState<RoundStatus>();
+  const [team,setTeam]=useState(initialTeam);
   const [unread,setUnread]=useState(0);
-  const router=useRouter();
-  useEffect(()=>{if(view==="login" && team)router.replace(loginDestination);},[view,team,router,loginDestination]);
-  const [loading,setLoading]=useState(true);
+  const [loading,setLoading]=useState(!initialTeam && view !== "login");
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
@@ -101,9 +99,11 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
   }
 
   useEffect(()=>{
+    if (initialTeam) { setTeam(initialTeam); setLoading(false); return; }
+    if (view === "login") return;
     if(allowLegacy && /^[a-f0-9-]{36}$/i.test(location.hash.slice(1))){setLegacy(true);setLoading(false);}
     else void load();
-  },[allowLegacy]);
+  },[allowLegacy,initialTeam,view]);
 
   const teamId = team?.id;
   useEffect(() => {
@@ -119,7 +119,14 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
     event.preventDefault();
     const form=new FormData(event.currentTarget);
     setBusy(true);setError("");
-    try {await api("round/login",json({name:textField(form,"name"),code:textField(form,"code")}));await load();}
+    try {
+      await api("round/login",json({name:textField(form,"name"),code:textField(form,"code")}));
+      if (view === "login") {
+        window.location.replace(loginDestination);
+        return;
+      }
+      await load();
+    }
     catch(failure){setError(errorMessage(failure));}
     finally{setBusy(false);}
   }

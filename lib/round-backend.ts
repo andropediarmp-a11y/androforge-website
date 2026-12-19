@@ -142,6 +142,62 @@ async function checkPublicPresentation(link: string) {
   }
 }
 
+export async function getRoundStatus(db: Database, team: RoundTeam) {
+  const [settings, latest, canPay, roster, proof] = await Promise.all([
+    roundSettings(db),
+    Promise.all(["round_one", "final"].map(stage =>
+      db.from("project_submissions").select(receiptFields).eq("team_id", team.id).eq("stage", stage)
+        .order("version", { ascending: false }).limit(1).maybeSingle())),
+    paymentAvailable(db, team),
+    db.from("participants").select("id,position,name,email,phone,college,academic_year,attendance(checked_in_at)")
+      .eq("team_id", team.id).order("position"),
+    team.payment_status === "needs_correction"
+      ? db.from("payment_proofs").select("payment_reviews(note)").eq("team_id", team.id)
+        .order("revision", { ascending: false }).limit(1).maybeSingle()
+      : null,
+  ]);
+  if (roster.error) throw roster.error;
+  if (proof?.error) throw proof.error;
+  const track = currentTrackName(team.track);
+  const problems = problemsInput.safeParse(settings.problems);
+  const problemStatement = Date.now() >= Date.parse(settings.problems_open_at) && problems.success
+    ? problems.data[track as keyof typeof problems.data] || null : null;
+  const projects = latest.flatMap(({ data, error }) => {
+    if (error) throw error;
+    return data ? [data] : [];
+  });
+  const approved = team.payment_status === "approved";
+  const terms = team.payment_terms ? paymentTermsInput.parse(team.payment_terms) : null;
+  const amount = team.expected_amount_paise;
+  const paymentReference = canPay ? "AF27T" + String(team.result_rank).padStart(2, "0") : null;
+  const upiUri = paymentReference && terms && amount ? "upi://pay?" + new URLSearchParams({
+    pa: terms.upiId, pn: terms.payee, am: (amount / 100).toFixed(2), cu: "INR",
+    tr: paymentReference, tn: "ANDROFORGE 27 " + paymentReference,
+  }).toString().replaceAll("+", "%20") : null;
+  const review = proof?.data?.payment_reviews;
+  const note = (Array.isArray(review) ? review[0] : review)?.note ?? null;
+  return {
+    id: team.id, reference: team.reference_id, name: team.name, track, problemStatement,
+    resultStatus: settings.results_published_at ? team.result_status : null,
+    paymentStatus: team.payment_status, wave: team.payment_wave, deadline: team.payment_deadline, canPay, amount, note,
+    refund: terms?.refund, basis: terms?.basis, feePaise: terms?.feePaise, platformFeePaise: terms?.platformFeePaise,
+    payee: canPay ? terms?.payee : undefined, upiId: canPay ? terms?.upiId : undefined, upiUri, paymentReference,
+    upiQr: upiUri ? await QRCode.toDataURL(upiUri, { width: 512, margin: 4, errorCorrectionLevel: "M" }) : null,
+    passQr: approved && team.pass_hash ? await QRCode.toDataURL(await teamPass(db, team)) : null,
+    projects, participants: roster.data,
+    roundOneOpen: isBetween(settings.problems_open_at, settings.round_one_closes_at),
+    finalOpen: approved && isBetween(settings.final_opens_at, settings.final_closes_at),
+    schedule: {
+      roundOneOpensAt: settings.problems_open_at,
+      roundOneClosesAt: settings.round_one_closes_at,
+      resultsOpenAt: settings.results_open_at,
+      finalOpensAt: settings.final_opens_at,
+      finalClosesAt: settings.final_closes_at,
+    },
+    maxPresentationBytes: settings.max_presentation_bytes,
+  };
+}
+
 export async function handleRoundRequest(db: Database, request: Request, action: string) {
   const method = request.method;
   if (action === "round/config" && method === "GET") {
@@ -204,7 +260,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
         ? registrationProblemRelease(settings, Date.parse(team.created_at)) : undefined,
     });
     if (existing) {
-      await attemptRoundEmail(db, input.submissionId);
+      deliverRoundEmail(db, input.submissionId);
       return Response.json(receipt(existing), {
         headers: { "Set-Cookie": sessionCookie(request, null) },
       });
@@ -224,7 +280,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     }
     if (result.error) throw result.error;
     if (result.data !== "received") return Response.json({ result: result.data }, { status: 409 });
-    await attemptRoundEmail(db, input.submissionId);
+    deliverRoundEmail(db, input.submissionId);
     const registered = await registrationRecord(db, input.submissionId).single();
     if (registered.error) throw registered.error;
     return Response.json(receipt(registered.data), {
@@ -281,57 +337,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
 
   if (action === "round/status" && method === "GET") {
     const team = await currentTeam(db, request);
-    const settings = await roundSettings(db);
-    const track = currentTrackName(team.track);
-    const problems = problemsInput.safeParse(settings.problems);
-    const problemStatement = Date.now() >= Date.parse(settings.problems_open_at) && problems.success
-      ? problems.data[track as keyof typeof problems.data] || null : null;
-    const latest = await Promise.all(["round_one", "final"].map(stage =>
-      db.from("project_submissions").select(receiptFields).eq("team_id", team.id).eq("stage", stage)
-        .order("version", { ascending: false }).limit(1).maybeSingle()));
-    const projects = latest.flatMap(({ data, error }) => {
-      if (error) throw error;
-      return data ? [data] : [];
-    });
-    const approved = team.payment_status === "approved";
-    const canPay = await paymentAvailable(db, team);
-    const terms = team.payment_terms ? paymentTermsInput.parse(team.payment_terms) : null;
-    const amount = team.expected_amount_paise;
-    const paymentReference = canPay ? "AF27T" + String(team.result_rank).padStart(2, "0") : null;
-    const upiUri = paymentReference && terms && amount ? "upi://pay?" + new URLSearchParams({
-      pa: terms.upiId, pn: terms.payee, am: (amount / 100).toFixed(2), cu: "INR",
-      tr: paymentReference, tn: "ANDROFORGE 27 " + paymentReference,
-    }).toString().replaceAll("+", "%20") : null;
-    const roster = await db.from("participants").select("id,position,name,email,phone,college,academic_year,attendance(checked_in_at)").eq("team_id", team.id).order("position");
-    if (roster.error) throw roster.error;
-    let note: string | null = null;
-    if (team.payment_status === "needs_correction") {
-      const proof = await db.from("payment_proofs").select("payment_reviews(note)").eq("team_id",team.id)
-        .order("revision",{ascending:false}).limit(1).maybeSingle();
-      if (proof.error) throw proof.error;
-      const review = proof.data?.payment_reviews;
-      note = (Array.isArray(review) ? review[0] : review)?.note ?? null;
-    }
-    return Response.json({
-      id: team.id, reference: team.reference_id, name: team.name, track, problemStatement,
-      resultStatus: settings.results_published_at ? team.result_status : null,
-      paymentStatus: team.payment_status, wave: team.payment_wave, deadline: team.payment_deadline, canPay, amount, note,
-      refund: terms?.refund, basis: terms?.basis, feePaise: terms?.feePaise, platformFeePaise: terms?.platformFeePaise,
-      payee: canPay ? terms?.payee : undefined, upiId: canPay ? terms?.upiId : undefined, upiUri, paymentReference,
-      upiQr: upiUri ? await QRCode.toDataURL(upiUri, { width: 512, margin: 4, errorCorrectionLevel: "M" }) : null,
-      passQr: approved && team.pass_hash ? await QRCode.toDataURL(await teamPass(db, team)) : null,
-      projects, participants: roster.data,
-      roundOneOpen: isBetween(settings.problems_open_at, settings.round_one_closes_at),
-      finalOpen: approved && isBetween(settings.final_opens_at, settings.final_closes_at),
-      schedule: {
-        roundOneOpensAt: settings.problems_open_at,
-        roundOneClosesAt: settings.round_one_closes_at,
-        resultsOpenAt: settings.results_open_at,
-        finalOpensAt: settings.final_opens_at,
-        finalClosesAt: settings.final_closes_at,
-      },
-      maxPresentationBytes: settings.max_presentation_bytes,
-    });
+    return Response.json(await getRoundStatus(db, team));
   }
 
   if (action === "round/payment-upload" && method === "POST") {

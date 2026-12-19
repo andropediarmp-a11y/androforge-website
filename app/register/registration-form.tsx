@@ -30,7 +30,7 @@ export default function RegistrationForm() {
   const invalidTeamName = teamName.length > 0 && !validTeamName;
   const [nameStatus, setNameStatus] = useState<"checking" | "available" | "taken" | "error">("checking");
   const [selectedTrack,setSelectedTrack] = useState("");
-  const [config,setConfig] = useState<RoundPublic>();
+  const [problems,setProblems] = useState<RoundPublic["problems"]>();
   const { setReceipt } = useRegistrationReceipt();
   const router = useRouter();
   const [busy,setBusy] = useState(false);
@@ -61,11 +61,16 @@ export default function RegistrationForm() {
     setDraft(current => current ?? {});
     const realm = currentTrackName(new URLSearchParams(window.location.search).get("track") ?? "");
     if (realm && tracks.some(track => track === realm)) setSelectedTrack(realm);
-    let active = true;
-    void api<RoundPublic>("round/config").then(value=>{ if(active)setConfig(value); })
-      .catch(() => { /* The registration form does not depend on problem statements. */ });
-    return ()=>{active=false;};
-  },[setSelectedTrack]);
+  },[]);
+
+  useEffect(() => {
+    if (step !== 2 || problems) return;
+    const controller = new AbortController();
+    void api<RoundPublic>("round/config", { signal: controller.signal })
+      .then(value => { if (!controller.signal.aborted) setProblems(value.problems); })
+      .catch(() => { if (!controller.signal.aborted) setProblems({}); });
+    return () => controller.abort();
+  },[step,problems]);
 
   useEffect(() => {
     if (step !== 2 || !validTeamName) return;
@@ -235,8 +240,8 @@ export default function RegistrationForm() {
       <label className="field">Select your track<select value={selectedTrack} onChange={event=>setSelectedTrack(event.target.value)} required>
         <option value="">Choose a realm</option>{tracks.map(track=><option key={track}>{track}</option>)}
       </select></label>
-      {selectedTrack && (config?.problems[selectedTrack as keyof RoundPublic["problems"]] ? <details>
-        <summary>{selectedTrack} problem statement</summary><p className="policy-text">{config.problems[selectedTrack as keyof RoundPublic["problems"]]}</p>
+      {selectedTrack && problems && (problems[selectedTrack as keyof typeof problems] ? <details>
+        <summary>{selectedTrack} problem statement</summary><p className="policy-text">{problems[selectedTrack as keyof typeof problems]}</p>
       </details> : <p>The problem statement for this track is currently unavailable.</p>)}
       <p>After registering, sign in with your team name and private code to submit your Round 1 Google Drive link.</p>
       <h2 className="jump-target" id="registration-consent">Consent and submit</h2>

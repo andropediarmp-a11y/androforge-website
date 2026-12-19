@@ -1,7 +1,6 @@
-import { requireTeamSession } from "@/lib/team-dashboard";
+import { requireDashboardStatus } from "@/lib/team-dashboard";
 import RoundPortal from "../status/round-portal";
 
 export default async function DashboardPage() {
-  await requireTeamSession();
-  return <RoundPortal />;
+  return <RoundPortal initialTeam={await requireDashboardStatus()} />;
 }
