@@ -238,17 +238,16 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .ceremony[data-playing] .composition { animation: camera 7.6s ease-out both; }
-  .ceremony[data-playing] .tags { animation: reveal .9s .7s both; }
-  .ceremony[data-playing] .swordLight { animation: oath-light 7.6s ease-out both; }
-  .ceremony[data-playing] .ceremonyHeader { animation: reveal .8s 4s both; }
-  .ceremony[data-playing] .questBegins { animation: reveal .75s 6.2s both; }
-  .ceremony[data-playing] .toast { animation: toast 3.15s 3.35s both; }
+  .ceremony[data-playing] .composition { animation: camera 3.8s ease-out both; }
+  .ceremony[data-playing] .tags { animation: reveal .4s .2s both; }
+  .ceremony[data-playing] .swordLight { animation: oath-light 3.8s ease-out both; }
+  .ceremony[data-playing] .ceremonyHeader { animation: reveal .5s .35s both; }
+  .ceremony[data-playing] .questBegins { animation: reveal .5s 2s both; }
+  .ceremony[data-playing] .toast { animation: toast 2s 1.3s both; }
 }
 @keyframes camera {
-  0% { opacity: 0; transform: scale(1.018); }
-  22%, 69% { opacity: 1; transform: scale(1.018); }
-  100% { opacity: 1; transform: scale(1); }
+  from { transform: scale(1.018); }
+  to { transform: scale(1); }
 }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 @keyframes toast { 0%, 100% { opacity: 0; } 13%, 82% { opacity: 1; } }

@@ -37,7 +37,7 @@ export default async function Home() {
     </div>
     <MinecraftStonePanel id="about" heading="About AndroForge">
       <p>Andropedia at SRM Ramapuram brings student teams together to build prototypes across <strong>five tracks</strong>. Online screening leads to a <strong>24-hour hackathon</strong> on campus on {eventDates}.</p>
-      <p>Register <strong>four students from one university for free</strong>, choose a track, and submit your Round 1 idea. Up to <strong>50 teams</strong> receive payment invitations for the in-person hackathon. Payment verification confirms your seat.</p>
+      <p>Register <strong>four students from one university for free</strong> and choose one of the five domains. ANDROFORGE is an <strong>open-innovation hackathon</strong>. Identify a problem within your chosen domain and submit your own solution for Round 1. Up to <strong>50 teams</strong> receive payment invitations for the in-person hackathon. Payment verification confirms your seat.</p>
     </MinecraftStonePanel>
     <ApplicantJourney problems={problems}><EventGuide content={content} codex={codex} /></ApplicantJourney>
   </main><WorldFooter contact={content.contact} /></>;

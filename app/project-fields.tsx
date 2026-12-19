@@ -3,6 +3,7 @@ export function ProjectFields({ stage, previous }: {
   stage:"round_one"|"final"; previous?:ProjectReceipt;
 }) {
   return <>
+    <p>Submit your team’s own solution to a problem within your registered domain.</p>
     <label className="field">Project title<input name="title" defaultValue={previous?.title} maxLength={120} required /></label>
     <label className="field">GitHub repository<input name="repo" type="url" defaultValue={previous?.repo_url ?? ""} maxLength={500} placeholder="https://github.com/team/project" /></label>
     {stage==="final" && <label className="field">Demo link (optional)<input name="demo" type="url" defaultValue={previous?.demo_url ?? ""} maxLength={500} /></label>}

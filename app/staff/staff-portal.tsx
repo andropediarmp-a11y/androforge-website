@@ -1,19 +1,24 @@
 "use client";
 
 import { isAuthApiError, isAuthRetryableFetchError, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { browserSupabase } from "@/lib/browser-supabase";
 import { api, errorMessage } from "@/lib/frontend";
 import { EventNav } from "../event";
-import { EntryDesk, FinanceQueue, type StaffApi } from "./operations";
-import { Organizer } from "./organizer";
-import { RoundControls } from "./round-controls";
-import { JudgeDesk } from "./judge-desk";
-import { RoundReviewDesk } from "./round-review-desk";
-import { AnnouncementPreview } from "./announcement-preview";
+import type { StaffApi } from "./operations";
 import { PortalNavigation } from "../portal-navigation";
 import styles from "./staff-portal.module.css";
+
+const loadingTool = () => <p role="status">Loading staff tools…</p>;
+const EntryDesk = dynamic(() => import("./operations").then(module => module.EntryDesk), { loading: loadingTool });
+const FinanceQueue = dynamic(() => import("./operations").then(module => module.FinanceQueue), { loading: loadingTool });
+const Organizer = dynamic(() => import("./organizer").then(module => module.Organizer), { loading: loadingTool });
+const RoundControls = dynamic(() => import("./round-controls").then(module => module.RoundControls), { loading: loadingTool });
+const JudgeDesk = dynamic(() => import("./judge-desk").then(module => module.JudgeDesk), { loading: loadingTool });
+const RoundReviewDesk = dynamic(() => import("./round-review-desk").then(module => module.RoundReviewDesk), { loading: loadingTool });
+const AnnouncementPreview = dynamic(() => import("./announcement-preview").then(module => module.AnnouncementPreview), { loading: loadingTool });
 
 type Role = "admin" | "finance" | "entry" | "judge";
 
@@ -136,9 +141,8 @@ export default function StaffPortal({ entry = false, view = "dashboard" }: { ent
   return <><EventNav /><div className={"scene " + (entry ? "check-in-scene" : "staff-scene")}>
     <main className="subpage staff-live stack">
       <header className="page-heading"><h1 className="stone-title">{entry ? "Hackathon check-in" : pageTitles[view]}</h1></header>
-      {error && session !== null && <p className="notice error" role="alert">{error}</p>}
-      {session === undefined && !error && <p className="notice" role="status">Loading {isJudgePage ? "judge" : "staff"} sign-in…</p>}
-      {session === null && <form className="panel stack staff-login" onSubmit={signIn} aria-busy={busy}>
+      {error && session && <p className="notice error" role="alert">{error}</p>}
+      {!session && <form className="panel stack staff-login" onSubmit={signIn} aria-busy={busy}>
         <h2>{isJudgePage ? "Judge sign-in" : "Staff sign-in"}</h2>
         {error && <p className="notice error" role="alert">{error}</p>}
         <label className="field">Login ID<input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={40} required /></label>
@@ -159,7 +163,7 @@ export default function StaffPortal({ entry = false, view = "dashboard" }: { ent
             </button>
           </div>
         </div>
-        <button className="button" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button className="button" disabled={busy || !client}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>}
       {session && !role && !error && <p className="notice" role="status">Checking staff access…</p>}
       {session && !role && error && <div className="actions">

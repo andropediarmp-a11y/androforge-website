@@ -9,6 +9,7 @@ import { andropediaSupportEmail, newTeamNameInput, roundMemberInput, roundTeamIn
 import { currentTrackName, registrationTurnstileAction, resetUploadChallenge, tracks } from "@/lib/workflow";
 
 import { UploadChallenge } from "../upload-challenge";
+import { oathArtwork } from "./confirmation/oath-artwork";
 import { useRegistrationReceipt } from "./receipt";
 
 const fields = [
@@ -71,6 +72,16 @@ export default function RegistrationForm() {
       .catch(() => { if (!controller.signal.aborted) setProblems({}); });
     return () => controller.abort();
   },[step,problems]);
+
+  useEffect(() => {
+    if (step !== 2) return;
+    router.prefetch("/register/confirmation");
+    for (const source of Object.values(oathArtwork)) {
+      const image = new Image();
+      image.fetchPriority = "low";
+      image.src = source;
+    }
+  }, [router, step]);
 
   useEffect(() => {
     if (step !== 2 || !validTeamName) return;
@@ -237,12 +248,13 @@ export default function RegistrationForm() {
         taken: "That team name is already taken. Choose another.",
         error: "Availability check unavailable. Your name will be checked on registration.",
       })[nameStatus]}</p>
-      <label className="field">Select your track<select value={selectedTrack} onChange={event=>setSelectedTrack(event.target.value)} required>
-        <option value="">Choose a realm</option>{tracks.map(track=><option key={track}>{track}</option>)}
+      <p>Open innovation lets your team choose its own problem. Select one listed domain and make sure your idea fits it.</p>
+      <label className="field">Select your domain<select value={selectedTrack} onChange={event=>setSelectedTrack(event.target.value)} required>
+        <option value="">Choose a domain</option>{tracks.map(track=><option key={track}>{track}</option>)}
       </select></label>
-      {selectedTrack && problems && (problems[selectedTrack as keyof typeof problems] ? <details>
-        <summary>{selectedTrack} problem statement</summary><p className="policy-text">{problems[selectedTrack as keyof typeof problems]}</p>
-      </details> : <p>The problem statement for this track is currently unavailable.</p>)}
+      {selectedTrack && problems?.[selectedTrack as keyof typeof problems] && <details>
+        <summary>{selectedTrack} guidance</summary><p className="policy-text">{problems[selectedTrack as keyof typeof problems]}</p>
+      </details>}
       <p>After registering, sign in with your team name and private code to submit your Round 1 Google Drive link.</p>
       <h2 className="jump-target" id="registration-consent">Consent and submit</h2>
       {step === 2 && <UploadChallenge action={registrationTurnstileAction} />}

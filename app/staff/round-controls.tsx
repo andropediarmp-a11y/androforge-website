@@ -95,7 +95,8 @@ export function RoundControls({request,scoresOnly=false}:{request:StaffApi;score
     <details className="panel">
       <summary>Round 1, payments and event submissions</summary>
       {settings&&<form className="stack settings-form" key={revision} onSubmit={save}>
-        <h3>Round 1 problem statements</h3>
+        <h3>Round 1 domain guidance</h3>
+        <p>Offer optional examples or context for each domain. Teams choose their own problem within their registered domain.</p>
         {tracks.map(track=><label className="field" key={track}>{track}<textarea name={track} maxLength={8000} defaultValue={settings.problems[track]} /></label>)}
         <h3>Invited-team payment terms</h3>
         <p>Enter approved amounts and refund terms before publishing results. The terms are copied to invitations when results are published.</p>

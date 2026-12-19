@@ -152,6 +152,9 @@ html, body, .realm-explorer {
   .intro h1::before, .intro h1::after { display: none; }
 }
 
+dialog.landmark-entry[open] { animation: none; }
+dialog.landmark-entry.closing::backdrop { animation-duration: .24s; }
+
 /* The mobile world picker shares the detail dialog and its district data. */
 @font-face {
   font-family: "Realm Numerals";

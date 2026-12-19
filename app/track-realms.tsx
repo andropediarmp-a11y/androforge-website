@@ -50,6 +50,6 @@ export function TrackRealms({ onSelect, problems }: {
   return <div style={{height}}>
     <iframe ref={frame} title="Interactive map of the five track realms" src="/realm-explorer/index.html"
       className={expanded ? "realm-frame realm-expanded" : "realm-frame"}
-      onLoad={syncFrame} />
+      loading="lazy" onLoad={syncFrame} />
   </div>;
 }

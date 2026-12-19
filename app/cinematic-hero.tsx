@@ -44,6 +44,8 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
     let startScale = 1;
     let endScale = 1;
     let mobile = false;
+    let inView = true;
+    let pinnedSpan = 1;
 
     function setCopyVisible(visible: boolean) {
       if (!copy || !skip || copy.inert === !visible) return;
@@ -58,7 +60,6 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
       if (!journey || !stage || !camera || !foreground || staticScene.matches) return;
 
       const travel = -journey.getBoundingClientRect().top;
-      const pinnedSpan = Math.max(1, journey.offsetHeight - height);
       const entrance = ease(0, revealEnd, travel / pinnedSpan);
       const progress = clamp((travel / pinnedSpan - holdEnd) / (1 - holdEnd));
       const zoom = ease(0, 1, progress);
@@ -83,7 +84,7 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
     }
 
     function schedule() {
-      if (!frame && !staticScene.matches) frame = requestAnimationFrame(render);
+      if (inView && !frame && !staticScene.matches) frame = requestAnimationFrame(render);
     }
 
     function measure() {
@@ -102,6 +103,7 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
       journey.dataset.motion = "on";
       width = stage.clientWidth;
       height = stage.clientHeight;
+      pinnedSpan = Math.max(1, journey.offsetHeight - height);
       mobile = width <= 650;
       const horizontalFit = width / (2 * Math.min(panorama.focusX, panorama.width - panorama.focusX));
       endScale = Math.max(horizontalFit, height / panorama.height) * 1.005;
@@ -111,6 +113,12 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
 
     const resizeObserver = new ResizeObserver(measure);
     resizeObserver.observe(stage);
+    resizeObserver.observe(journey);
+    const visibility = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView) schedule();
+    });
+    visibility.observe(journey);
     staticScene.addEventListener("change", measure);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", measure, { passive: true });
@@ -119,6 +127,7 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
     return () => {
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
+      visibility.disconnect();
       staticScene.removeEventListener("change", measure);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);

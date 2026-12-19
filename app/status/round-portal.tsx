@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, attendanceTime, errorMessage, istDate, json, paymentDetails, paymentLabels, rupees, type RosterMember } from "@/lib/frontend";
-import { browserSupabase } from "@/lib/browser-supabase";
 import { projectDriveLink, textField } from "@/lib/round-frontend";
 import type { ProjectReceipt } from "@/lib/round-workflow";
 import { maxProofBytes, proofBucket, proofTypes, resetUploadChallenge } from "@/lib/workflow";
@@ -16,12 +15,12 @@ import TeamPortal from "./team-portal";
 import { ParticipantNotificationCenter } from "./participant-notification-center";
 import type { ParticipantNotificationPage } from "@/lib/participant-notifications";
 import { teamNextAction } from "@/lib/team-next-action";
-import type { DashboardDestination } from "@/lib/team-dashboard";
+import { signInTeam, TeamSignInForm } from "../login/team-sign-in";
 
-type TeamView = "dashboard" | "login" | "team" | "payment" | "submission" | "round-one" | "announcements" | "results";
+type TeamView = "dashboard" | "team" | "payment" | "submission" | "round-one" | "announcements" | "results";
 type TeamMember = RosterMember & { email?: string; phone?: string; college?: string; academic_year?: string };
 const headings: Record<TeamView, string> = {
-  "round-one":"Round 1 submission", announcements:"Announcements", results:"Results and certificates", dashboard: "Team workspace", login: "Team sign-in", team: "Team details",
+  "round-one":"Round 1 submission", announcements:"Announcements", results:"Results and certificates", dashboard: "Team workspace", team: "Team details",
   payment: "UPI payment", submission: "Project submissions",
 };
 const teamNavigation = [
@@ -74,14 +73,14 @@ function RevisionHistory({ latest }: { latest: ProjectReceipt }) {
   </details>;
 }
 
-export default function RoundPortal({attendance=false, allowLegacy=false, view="dashboard", loginDestination="/dashboard", initialTeam}:{
-  attendance?: boolean; allowLegacy?: boolean; view?: TeamView; loginDestination?: DashboardDestination;
+export default function RoundPortal({attendance=false, allowLegacy=false, view="dashboard", initialTeam}:{
+  attendance?: boolean; allowLegacy?: boolean; view?: TeamView;
   initialTeam?: RoundStatus;
 }) {
   const [legacy,setLegacy]=useState(false);
   const [team,setTeam]=useState(initialTeam);
   const [unread,setUnread]=useState(0);
-  const [loading,setLoading]=useState(!initialTeam && view !== "login");
+  const [loading,setLoading]=useState(!initialTeam);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const [error,setError]=useState("");
@@ -100,14 +99,13 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
 
   useEffect(()=>{
     if (initialTeam) { setTeam(initialTeam); setLoading(false); return; }
-    if (view === "login") return;
     if(allowLegacy && /^[a-f0-9-]{36}$/i.test(location.hash.slice(1))){setLegacy(true);setLoading(false);}
     else void load();
   },[allowLegacy,initialTeam,view]);
 
   const teamId = team?.id;
   useEffect(() => {
-    if (!teamId || view === "announcements" || view === "login") return;
+    if (!teamId || view === "announcements") return;
     const controller = new AbortController();
     void api<Pick<ParticipantNotificationPage, "unread">>("round/notifications?summary=1", { signal: controller.signal })
       .then(value => { if (!controller.signal.aborted) setUnread(value.unread); })
@@ -117,14 +115,11 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
 
   async function signIn(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form=new FormData(event.currentTarget);
     setBusy(true);setError("");
     try {
-      await api("round/login",json({name:textField(form,"name"),code:textField(form,"code")}));
-      if (view === "login") {
-        window.location.replace(loginDestination);
-        return;
-      }
+      await signInTeam(form);
       await load();
     }
     catch(failure){setError(errorMessage(failure));}
@@ -167,6 +162,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
       if(payment.amountPaise!==team.amount)throw new Error("The amount must match the invited team's fee");
       const {uploadId,uploadPath,uploadToken}=await api<{uploadId:string;uploadPath:string;uploadToken:string}>("round/payment-upload",
         json({captcha:form.get("cf-turnstile-response")||undefined}));
+      const { browserSupabase } = await import("@/lib/browser-supabase");
       const result=await browserSupabase().storage.from(proofBucket).uploadToSignedUrl(uploadPath,uploadToken,file);
       if(result.error)throw new Error("Unable to upload the receipt. Try again.");
       await api("round/payment",json({uploadId,payment}));
@@ -176,7 +172,7 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
     finally{element.dispatchEvent(new Event(resetUploadChallenge));setBusy(false);}
   }
 
-  const dashboard = !attendance && (view === "dashboard" || view === "login");
+  const dashboard = !attendance && view === "dashboard";
   const current = attendance ? "/dashboard/pass" : dashboard ? "/dashboard" : "/dashboard/" + view;
   const navigation = teamNavigation.map(([href, label]) => [
     href, href === "/dashboard/announcements" && unread ? label + " (" + unread + " unread)" : label,
@@ -193,17 +189,11 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
 
   if(legacy)return <TeamPortal attendance={attendance}/>;
   return <><EventNav/><div className="scene"><main className="subpage stack">
-    <header className="page-heading"><h1 className="stone-title">{attendance?"Team entry pass":view==="login"&&team?headings.dashboard:headings[view]}</h1></header>
+    <header className="page-heading"><h1 className="stone-title">{attendance?"Team entry pass":headings[view]}</h1></header>
     {notice&&<p className="notice success" role="status">{notice}</p>}
     {error&&<p className="notice error" role="alert">{error}</p>}
     {loading&&<p role="status">Loading team workspace…</p>}
-    {!loading&&!team&&<form className="panel stack staff-login" onSubmit={signIn}>
-      <h2>Sign in to your team</h2>
-      <label className="field">Team name<input name="name" required maxLength={120}/></label>
-      <label className="field">Private team code<input name="code" required type="password" placeholder="ABC123" autoComplete="off"/></label>
-      <p>Use the team name and private code from the leader’s registration email.</p>
-      <button className="button" disabled={busy}>{busy?"Signing in…":"Sign in"}</button>
-    </form>}
+    {!loading&&!team&&<TeamSignInForm busy={busy} onSubmit={signIn} />}
     {team&&<div className="portal-layout">
       <PortalNavigation items={navigation} current={current} label="Team tools">
         <button className="button secondary compact" onClick={async()=>{
@@ -306,9 +296,8 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
         if(stage==="final"&&team.paymentStatus!=="approved")return null;
         return <section className="panel stack" key={stage}>
           <h2>{stage==="round_one"?"Round 1 submission":"Event project submission"}</h2>
-          {view === "round-one" && (team.problemStatement
-            ? <details><summary>{team.track} problem statement</summary><p className="policy-text">{team.problemStatement}</p></details>
-            : open && <p>The problem statement for this track is currently unavailable.</p>)}
+          {stage === "round_one" && team.problemStatement &&
+            <details><summary>{team.track} guidance</summary><p className="policy-text">{team.problemStatement}</p></details>}
           {previous&&<p className="notice success">{previous.title} · revision {previous.version} · {istDate(previous.created_at)} IST
             <br/><small className="break-text">Submission {previous.id}</small></p>}
           {(stage==="round_one" ? previous?.demo_url : previous?.drive_url) && <a href={stage==="round_one" ? previous?.demo_url ?? undefined : previous?.drive_url ?? undefined} target="_blank" rel="noreferrer">Open submitted Google Drive file</a>}

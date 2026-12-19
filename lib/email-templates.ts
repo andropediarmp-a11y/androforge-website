@@ -82,9 +82,9 @@ export function participantEmail(kind: string, data: EmailContext) {
         { members },
         details(["Private team code", teamCode], ["Team reference ID", reference]),
         "Use your team name and private team code to sign in at the team dashboard. Share the code only with your registered teammates. If you contact the organizers, include your team reference ID so we can find your registration.",
-        "Round 1 is free to enter. Check your dashboard for submission instructions and deadlines.",
+        "Round 1 is free to enter. Propose your own solution to a problem within your registered domain. Check your dashboard for submission instructions and deadlines.",
       ];
-      if (problemsOpenAt) blocks.push("Problem statements open on " + problemsOpenAt + ".");
+      if (problemsOpenAt) blocks.push("Round 1 submissions open on " + problemsOpenAt + ".");
       link = { label: "Team dashboard", url: dashboard };
       closing += "\nAndropedia, SRM Ramapuram";
       break;

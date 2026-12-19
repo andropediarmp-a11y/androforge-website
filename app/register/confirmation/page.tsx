@@ -29,7 +29,7 @@ function QuestAcceptedPanel({ team, heading }: {
     <h1 id="quest-heading" tabIndex={-1} ref={heading}>{team ? "Quest Accepted" : "Registration confirmation"}</h1>
     {team ? <>
       <p>Your guild has been formed. Your adventure awaits.</p>
-      {team.problemsOpenAt && <p className="notice">Round 1 problem statements open {istDate(team.problemsOpenAt)} IST.</p>}
+      {team.problemsOpenAt && <p className="notice">Round 1 submissions open {istDate(team.problemsOpenAt)} IST.</p>}
       <dl className={styles.details}>
         <div><dt>Team name</dt><dd>{team.name}</dd></div>
         <div><dt>Team Reference ID</dt><dd>{team.teamReference}</dd></div>

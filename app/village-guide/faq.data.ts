@@ -17,6 +17,11 @@ export function registrationFaq({ logistics }: Pick<EventContent, "logistics">):
       answer: ["Four students from the same university can register together for free."],
     },
     {
+      id: "open-innovation",
+      question: "Can we choose our own problem?",
+      answer: ["Yes. ANDROFORGE is an open-innovation hackathon. Your team must choose one of the listed domains and propose its own solution to a problem within that domain."],
+    },
+    {
       id: "submission",
       question: "How do we submit our idea?",
       answer: ["Use a presentation or PDF from any Google account. Set General access to Anyone with the link (Viewer), then paste the Google Drive or Google Slides link in your team dashboard by 9 January 2027 at 11:59 PM IST."],

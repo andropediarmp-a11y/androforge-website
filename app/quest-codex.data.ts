@@ -10,7 +10,7 @@ export const chapters = [
   {
     title: "Quest overview",
     icon: "◇",
-    introduction: "Round 1 is the online idea-screening stage, called Round 0 in the submission handbook. Choose one domain and propose an original, technically feasible solution.",
+    introduction: "Round 1 is the online idea-screening stage. ANDROFORGE is an open-innovation hackathon. Choose one of the listed domains, identify a problem within it, and propose an original, technically feasible solution.",
     subtitle: "Submission at a glance",
     rules: [
       "PDF (preferred) or PPTX, up to eight slides including the cover.",
@@ -25,7 +25,7 @@ export const chapters = [
     icon: "◆",
     introduction: "Round 1 is free. Register exactly four students from the same university and choose one track.",
     rules: [
-      "Discuss a single original idea that fits your chosen domain.",
+      "Each team must submit one original idea within its registered domain.",
       "Up to 50 teams advance to the 24-hour, in-person hackathon. Up to 10 backup teams join the waitlist in rank order.",
       "Shortlisted teams receive payment instructions after results. A verified payment confirms your seat.",
     ],
@@ -38,7 +38,7 @@ export const chapters = [
       "Submit a PDF (preferred) or PPTX with up to eight slides including the cover.",
       "Use any Google account. Set General access to Anyone with the link (Viewer) and keep the file accessible through evaluation.",
       "Include the team name, Team Reference ID and the names of all members.",
-      "Explain the problem and how your proposed solution can be built. A working prototype is optional.",
+      "Explain the problem you identified, how it fits your domain, and how your proposed solution can be built. A working prototype is optional.",
       "Credit any external sources you use.",
     ],
   },

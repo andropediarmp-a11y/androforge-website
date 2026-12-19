@@ -81,12 +81,12 @@ export function teamNextAction(team: TeamProgress, now = Date.now()): NextAction
   };
   if (team.roundOneOpen) return {
     status: roundOne ? "Round 1 submitted · revision " + roundOne.version : "Registered · Round 1 submission pending",
-    detail: roundOne ? "Your team can revise its submission before the deadline." : "Submit your presentation or PDF from the Round 1 page.",
+    detail: roundOne ? "Your team can revise its submission before the deadline." : "Submit your team’s idea within its registered domain from the Round 1 page.",
     time: { label: "Round 1 submissions close by", at: Date.parse(schedule.roundOneClosesAt) - 1 },
     link: submission,
   };
   if (now < Date.parse(schedule.roundOneOpensAt)) return {
-    status: "Registration confirmed", detail: "Check the track problem statements when Round 1 opens.",
+    status: "Registration confirmed", detail: "Choose a problem within your registered domain and prepare your idea for Round 1.",
     time: { label: "Round 1 submissions open", at: schedule.roundOneOpensAt },
     link: submission,
   };

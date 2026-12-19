@@ -246,8 +246,10 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     const input = submissionInput.extend({
       team: roundTeamInput.optional(), captcha: z.string().max(2048).optional(),
     }).strict().parse(await readJson(request));
-    const { status, code, existing } = await previousRegistration(db, input);
-    const settings = await roundSettings(db);
+    const [{ status, code, existing }, settings] = await Promise.all([
+      previousRegistration(db, input),
+      roundSettings(db),
+    ]);
     const receipt = (team: NonNullable<typeof existing>): RegistrationResult => ({
       teamReference: team.reference_id,
       name: team.name,

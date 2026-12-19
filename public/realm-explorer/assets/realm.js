@@ -30,7 +30,7 @@ window.addEventListener("load", reportRealmHeight);
   })();
   let current = 0, opener = null, opening = false, closing = false, selected = null;
   let pendingSelection = null;
-  let carousel, layoutEvents, openingTimer, detailAnimation;
+  let carousel, layoutEvents, openingTimer, detailAnimation, entryAnimation, landmark;
   let buttons = [], zones = [];
   const prefetched = new Map();
   const find = id => realms.findIndex(realm => realm.id === id);
@@ -69,7 +69,10 @@ window.addEventListener("load", reportRealmHeight);
         zone.style.setProperty("--accent", realms[find(id)].accent);
         zone.addEventListener("pointerenter", () => highlight(id), { signal });
         zone.addEventListener("pointerleave", () => highlight(null), { signal });
-        zone.addEventListener("click", () => open(find(id), buttons.find(button => button.dataset.realm === id)), { signal });
+        zone.addEventListener("click", event => {
+          const button = buttons.find(button => button.dataset.realm === id);
+          open(find(id), button, event.detail ? { x: event.clientX, y: event.clientY } : undefined);
+        }, { signal });
       }
       for (const button of buttons) {
         const id = button.dataset.realm;
@@ -122,10 +125,20 @@ window.addEventListener("load", reportRealmHeight);
     dialog.scrollTop = 0;
   }
 
-  function open(index, button) {
+  function open(index, button, point) {
     if (opening || closing || dialog.open || index < 0) return;
     opening = true;
     opener = button;
+    landmark = null;
+    if (main.dataset.layout === "desktop" && !reduce() && button) {
+      const pin = button.getBoundingClientRect();
+      // Expanding the iframe moves its origin. Keep the landmark in viewport coordinates.
+      const frame = window.frameElement?.getBoundingClientRect();
+      landmark = {
+        x: (point?.x ?? pin.left + pin.width / 2) + (frame?.left ?? 0),
+        y: (point?.y ?? pin.top + pin.height / 2) + (frame?.top ?? 0),
+      };
+    }
     render(index);
     if (parent === window) return showDetails();
     parent.postMessage({ type: "realm-dialog", open: true }, location.origin);
@@ -137,7 +150,16 @@ window.addEventListener("load", reportRealmHeight);
     clearTimeout(openingTimer);
     opening = false;
     document.body.classList.add("realm-modal-open");
+    const animateFromLandmark = landmark && !reduce();
+    dialog.classList.toggle("landmark-entry", Boolean(animateFromLandmark));
     dialog.showModal();
+    if (animateFromLandmark) {
+      dialog.style.transformOrigin = landmarkOrigin();
+      entryAnimation = dialog.animate([
+        { transform: "scale(.86)", opacity: .25 },
+        { transform: "scale(1)", opacity: 1 },
+      ], { duration: 275, easing: "cubic-bezier(.2,.75,.25,1)" });
+    }
     get("close-realm").focus({ preventScroll: true });
   }
 
@@ -145,14 +167,20 @@ window.addEventListener("load", reportRealmHeight);
     if (event.source === parent && event.origin === location.origin && event.data?.type === "realm-dialog-ready") showDetails();
   });
 
+  function landmarkOrigin() {
+    const frame = window.frameElement?.getBoundingClientRect();
+    const panel = dialog.getBoundingClientRect();
+    return `${landmark.x - (frame?.left ?? 0) - panel.left}px ${landmark.y - (frame?.top ?? 0) - panel.top}px`;
+  }
+
   function close() {
     if (closing || !dialog.open) return;
     closing = true;
-    dialog.classList.add("closing");
-    setTimeout(() => {
+    function finishClose() {
       dialog.close();
       parent.postMessage({ type: "realm-dialog", open: false }, location.origin);
-      dialog.classList.remove("closing");
+      dialog.classList.remove("closing", "landmark-entry");
+      dialog.style.removeProperty("transform-origin");
       document.body.classList.remove("realm-modal-open");
       closing = false;
       highlight(null);
@@ -164,7 +192,22 @@ window.addEventListener("load", reportRealmHeight);
       } else {
         opener?.focus({ preventScroll: true });
       }
-    }, reduce() ? 0 : 140);
+    }
+    const returnToLandmark = dialog.classList.contains("landmark-entry") && !reduce();
+    const { transform, opacity } = returnToLandmark ? getComputedStyle(dialog) : {};
+    entryAnimation?.cancel();
+    entryAnimation = undefined;
+    if (returnToLandmark) dialog.style.transformOrigin = landmarkOrigin();
+    dialog.classList.add("closing");
+    if (returnToLandmark) {
+      const exit = dialog.animate([
+        { transform, opacity },
+        { transform: "scale(.86)", opacity: 0 },
+      ], { duration: 240, easing: "cubic-bezier(.4,0,.7,1)", fill: "forwards" });
+      void exit.finished.then(() => { finishClose(); exit.cancel(); }, finishClose);
+      return;
+    }
+    setTimeout(finishClose, reduce() ? 0 : 140);
   }
 
   for (const [index, realm] of realms.entries()) {
