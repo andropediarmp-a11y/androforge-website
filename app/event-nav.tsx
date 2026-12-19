@@ -30,10 +30,9 @@ export function EventNav({ landing = false }: { landing?: boolean }) {
   useEffect(() => {
     if (!landing) return;
     let frame = 0;
-    const sections = inventory.slice(0, 5).map(({ id }) => document.getElementById(id));
-
     function update() {
       frame = 0;
+      const sections = inventory.slice(0, 5).map(({ id }) => document.getElementById(id));
       const scrollY = window.scrollY;
       const range = document.documentElement.scrollHeight - window.innerHeight;
       const headerBottom = header.current?.getBoundingClientRect().bottom ?? 0;

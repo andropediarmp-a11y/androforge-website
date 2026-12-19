@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import Countdown from "./countdown";
 import { CinematicHero } from "./cinematic-hero";
 import { EventNav, eventDates, tracks } from "./event";
@@ -8,8 +9,13 @@ import { MinecraftStonePanel } from "./minecraft-stone-panel";
 import heroStyles from "./cinematic-hero.module.css";
 import button from "./minecraft-button.module.css";
 
-export default async function Home() {
-  const { content, problems, codex } = await publicWorld();
+async function EventCountdown({ world }: { world: ReturnType<typeof publicWorld> }) {
+  const { content } = await world;
+  return content.startsAt ? <Countdown startsAt={content.startsAt} /> : null;
+}
+
+export default function Home() {
+  const world = publicWorld();
   return <><EventNav landing /><main className="home-world">
     <CinematicHero navigation={null}>
       <p className={heroStyles.menuKicker}>Andropedia presents</p>
@@ -27,7 +33,7 @@ export default async function Home() {
         </div>
       </nav>
       <p className={heroStyles.menuDetails}>{eventDates} &middot; SRM Ramapuram</p>
-      {content.startsAt && <Countdown startsAt={content.startsAt} />}
+      <Suspense fallback={null}><EventCountdown world={world} /></Suspense>
     </CinematicHero>
     <div className="shell event-strip panel">
       <span><b><strong className="event-strip-number">{tracks.length}</strong></b> Hackathon tracks</span>
@@ -39,6 +45,7 @@ export default async function Home() {
       <p>Andropedia at SRM Ramapuram brings student teams together to build prototypes across <strong>five tracks</strong>. Online screening leads to a <strong>24-hour hackathon</strong> on campus on {eventDates}.</p>
       <p>Register <strong>four students from one university for free</strong> and choose one of the five domains. ANDROFORGE is an <strong>open-innovation hackathon</strong>. Identify a problem within your chosen domain and submit your own solution for Round 1. Up to <strong>50 teams</strong> receive payment invitations for the in-person hackathon. Payment verification confirms your seat.</p>
     </MinecraftStonePanel>
-    <ApplicantJourney problems={problems}><EventGuide content={content} codex={codex} /></ApplicantJourney>
-  </main><WorldFooter contact={content.contact} /></>;
+    <ApplicantJourney world={world} />
+    <Suspense fallback={null}><EventGuide world={world} /></Suspense>
+  </main><Suspense fallback={null}><WorldFooter world={world} /></Suspense></>;
 }

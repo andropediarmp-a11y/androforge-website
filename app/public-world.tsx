@@ -35,10 +35,8 @@ export async function publicWorld() {
   return { content, problems, codex: { rubric } };
 }
 
-export function EventGuide({ content, codex }: {
-  content: EventContent;
-  codex: { rubric: CodexCriterion[] };
-}) {
+export async function EventGuide({ world }: { world: ReturnType<typeof publicWorld> }) {
+  const { content, codex } = await world;
   return <>
     <MinecraftRailwayTimeline now={Date.now()} />
     <section className="shell section" id="prizes">
@@ -60,7 +58,8 @@ export function EventGuide({ content, codex }: {
   </>;
 }
 
-export function WorldFooter({contact}:{contact?:string}) {
+export async function WorldFooter({ world }: { world: ReturnType<typeof publicWorld> }) {
+  const { content: { contact } } = await world;
   return <footer><div className="shell footer"><span>Andropedia &middot; SRM Ramapuram</span>
     <p className="policy-text"><a href={`mailto:${andropediaSupportEmail}`}>{andropediaSupportEmail}</a>
       {contact && <><br />{contact}</>}</p>
