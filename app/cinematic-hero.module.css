@@ -38,10 +38,14 @@
   transform-origin: 0 0;
 }
 
+.camera picture,
 .camera img {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.camera img {
   object-fit: cover;
   object-position: center 62%;
 }
@@ -59,8 +63,8 @@
   position: absolute;
   inset: 0;
   display: none;
-  background: url("/cinematic-panorama.webp") 0 0 / 100% 100% no-repeat;
-  background-image: image-set(url("/cinematic-panorama.webp") 1x, url("/cinematic-panorama-2x.webp") 2x);
+  background: url("/cinematic-panorama-optimized.webp") 0 0 / 100% 100% no-repeat;
+  background-image: image-set(url("/cinematic-panorama-optimized.webp") 1x, url("/cinematic-panorama-optimized-2x.webp") 2x);
   mask-image: linear-gradient(to top, #000 5%, transparent 22%);
   transform-origin: center bottom;
 }
@@ -183,6 +187,7 @@
 .skip span { margin-left: 5px; }
 
 @media (max-width: 650px) {
+  .foreground { background-image: url("/cinematic-panorama-mobile.webp"); }
   .journey { --hero-gutter: max(17px, 5%); }
   .navigation :global(.nav) { margin-inline: var(--hero-gutter); }
   .copy { --copy-top-padding: clamp(12px, 3svh, 30px); width: min(92%, 460px); margin: 0; justify-self: center; align-self: start; }

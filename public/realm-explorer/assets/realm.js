@@ -10,6 +10,10 @@ const main = document.querySelector(".realm-main");
 const get = id => document.getElementById(id);
 const dialog = get("realm-dialog");
 
+function realmArtwork(id, mobile = false) {
+  return `assets/${id}-${mobile ? "mobile" : "optimized"}.webp`;
+}
+
 function reportRealmHeight() {
   if (main.dataset.layout && !dialog.open) {
     parent.postMessage({ type: "realm-height", height: main.offsetHeight }, location.origin);
@@ -38,7 +42,7 @@ window.addEventListener("load", reportRealmHeight);
   function highlight(id) {
     if (id && !prefetched.has(id)) {
       const image = new Image();
-      image.src = `assets/${id}.webp`;
+      image.src = realmArtwork(id);
       prefetched.set(id, image);
     }
     for (const node of [...buttons, ...zones]) {
@@ -101,7 +105,7 @@ window.addEventListener("load", reportRealmHeight);
     const realm = realms[current];
     dialog.style.setProperty("--accent", realm.accent);
     get("detail-index").textContent = `DISTRICT ${String(current + 1).padStart(2, "0")} / ${String(realms.length).padStart(2, "0")}`;
-    get("detail-image").src = `assets/${realm.id}.webp`;
+    get("detail-image").src = realmArtwork(realm.id, main.dataset.layout === "mobile");
     get("detail-image").alt = `Cinematic Minecraft landscape of ${realm.realm}, with characters and themed buildings`;
     get("detail-realm").textContent = realm.realm.toUpperCase();
     get("detail-kicker").textContent = realm.realm.toUpperCase();

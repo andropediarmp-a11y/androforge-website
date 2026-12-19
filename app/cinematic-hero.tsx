@@ -141,7 +141,10 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
     <div className={styles.stage} ref={stageRef} data-tone="paper">
       <div className={styles.visual} aria-hidden="true">
         <div className={styles.camera} ref={cameraRef}>
-          <img src="/cinematic-panorama.webp" srcSet="/cinematic-panorama.webp 1x, /cinematic-panorama-2x.webp 2x" width={panorama.width} height={panorama.height} alt="" fetchPriority="high" />
+          <picture>
+            <source media="(max-width: 650px)" srcSet="/cinematic-panorama-mobile.webp" />
+            <img src="/cinematic-panorama-optimized.webp" srcSet="/cinematic-panorama-optimized.webp 1x, /cinematic-panorama-optimized-2x.webp 2x" width={panorama.width} height={panorama.height} alt="" fetchPriority="high" />
+          </picture>
           <div className={styles.foreground} ref={foregroundRef} />
         </div>
         <div className={styles.atmosphere} />

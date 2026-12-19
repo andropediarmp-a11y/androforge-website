@@ -43,7 +43,7 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
     image.loading = index === initialIndex ? "eager" : "lazy";
     image.fetchPriority = index === initialIndex ? "high" : "auto";
     image.decoding = "async";
-    image.src = `assets/${realm.id}.webp`;
+    image.src = realmArtwork(realm.id, true);
     artwork.setAttribute("aria-label", `Explore ${realm.name}`);
     enter.setAttribute("aria-label", `Enter Realm: ${realm.name}`);
     card.querySelector(".realm-slide-number").textContent = [index + 1, realms.length]
