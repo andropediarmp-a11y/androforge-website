@@ -9,6 +9,7 @@ import {
 import { newTeamNameInput, normalizeUniversity, paymentTermsInput, problemsInput, finalProjectInput, registrationConsentVersion, registrationProblemRelease, roundOneProjectInput, roundTeamInput, stageInput, teamCredentials, type RegistrationResult } from "./round-workflow";
 import { currentTrackName, paymentInput, proofBucket, registrationTurnstileAction } from "./workflow";
 import { publicSettingsCache } from "./public-settings-cache";
+import { publishedTechnologyBenefits } from "./shortlisted-benefits";
 
 const cookieName = "andropedia_team_session";
 const sessionMs = 12 * 60 * 60 * 1000;
@@ -179,6 +180,7 @@ export async function getRoundStatus(db: Database, team: RoundTeam) {
   return {
     id: team.id, reference: team.reference_id, name: team.name, track, problemStatement,
     resultStatus: settings.results_published_at ? team.result_status : null,
+    technologyBenefits: publishedTechnologyBenefits(settings.results_published_at, team.result_status, team.payment_wave),
     paymentStatus: team.payment_status, wave: team.payment_wave, deadline: team.payment_deadline, canPay, amount, note,
     refund: terms?.refund, basis: terms?.basis, feePaise: terms?.feePaise, platformFeePaise: terms?.platformFeePaise,
     payee: canPay ? terms?.payee : undefined, upiId: canPay ? terms?.upiId : undefined, upiUri, paymentReference,

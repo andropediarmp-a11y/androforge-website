@@ -15,6 +15,7 @@ import TeamPortal from "./team-portal";
 import { ParticipantNotificationCenter } from "./participant-notification-center";
 import type { ParticipantNotificationPage } from "@/lib/participant-notifications";
 import { teamNextAction } from "@/lib/team-next-action";
+import type { shortlistedTechnologyBenefits } from "@/lib/shortlisted-benefits";
 import { signInTeam, TeamSignInForm } from "../login/team-sign-in";
 
 type TeamView = "dashboard" | "team" | "payment" | "submission" | "round-one" | "announcements" | "results";
@@ -36,6 +37,7 @@ type RoundStatus = {
   paymentReference:string|null;
   upiUri:string|null;upiQr:string|null;passQr:string|null;projects:ProjectReceipt[];participants:TeamMember[];
   roundOneOpen:boolean;finalOpen:boolean;maxPresentationBytes:number;
+  technologyBenefits?: typeof shortlistedTechnologyBenefits | null;
   schedule: Parameters<typeof teamNextAction>[0]["schedule"];
 };
 
@@ -223,6 +225,12 @@ export default function RoundPortal({attendance=false, allowLegacy=false, view="
         {nextAction.time && <p><strong>{nextAction.time.label} </strong>
           <time dateTime={new Date(nextAction.time.at).toISOString()}>{istDate(nextAction.time.at)} IST</time></p>}
         {nextAction.link && <div className="actions"><Link className="button green compact" href={nextAction.link.href}>{nextAction.link.label}</Link></div>}
+      </section>}
+      {(dashboard || view === "payment") && team.technologyBenefits && <section className="panel stack" aria-labelledby="team-technology-benefits">
+        <h2 id="team-technology-benefits">{team.technologyBenefits.title}</h2>
+        <p><strong>{team.technologyBenefits.registration}</strong></p>
+        <p>{team.technologyBenefits.offer}</p>
+        <p>{team.technologyBenefits.cashPrize}</p>
       </section>}
       {view==="announcements" && <ParticipantNotificationCenter key={team.id} onUnreadChange={setUnread} />}
       {view==="results" && <p className="panel">Final results and certificates are awaiting publication.</p>}

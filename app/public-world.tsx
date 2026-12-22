@@ -11,6 +11,7 @@ import { SupportContact } from "./support-contact";
 import { registrationFaq } from "./village-guide/faq.data";
 import { VillageGuideFAQ } from "./village-guide/village-guide";
 import sponsorStyles from "./sponsors.module.css";
+import prizeStyles from "./prizes.module.css";
 
 export async function publicWorld() {
   await connection();
@@ -40,13 +41,33 @@ export async function EventGuide({ world }: { world: ReturnType<typeof publicWor
   const { content, codex } = await world;
   return <>
     <MinecraftRailwayTimeline now={Date.now()} />
-    <section className="shell section" id="prizes">
-      <article className="panel stack treasure"><h2>Prize pool</h2>
-        <p className="prize-pool-amount"><strong aria-label="50,000 rupees">₹50K</strong></p>
-        <p>Plus swag kits and more.</p>
-        {content.prizes && <p className="policy-text">{content.prizes}</p>}
+    <section className="shell section" id="prizes" aria-labelledby="prizes-heading">
+      <article className="panel stack treasure">
+        <h2 id="prizes-heading">Cash Prize Pool</h2>
+        <p className="prize-pool-amount"><strong aria-label="50,000 rupees">₹50,000</strong></p>
+        <p>AndroForge ’27 rewards innovation, technical excellence, and outstanding problem-solving.</p>
         {content.judging && <><h3>Judging criteria</h3><p className="policy-text">{content.judging}</p></>}
       </article>
+      <div className={prizeStyles.benefits}>
+        <h3>Technology Benefits · Powered by OSEN</h3>
+        <p>These software benefits are separate from the cash prize pool.</p>
+        <div className={prizeStyles.providers}>
+          <article className={`panel stack ${prizeStyles.provider}`}>
+            <h4>ElevenLabs</h4>
+            <dl className={prizeStyles.awards}>
+              <div><dt>ElevenLabs Special Award Winner</dt><dd>3 months of ElevenLabs Scale with 1.8 million credits per month per team member.</dd></div>
+              <div><dt>Overall Winners</dt><dd>3 months of ElevenLabs Pro with 600,000 credits per month per team member.</dd></div>
+              <div><dt>Eligible Participants</dt><dd>1 month of ElevenLabs Creator with 131,000 credits per eligible individual participant.</dd></div>
+            </dl>
+          </article>
+          <article className={`panel stack ${prizeStyles.provider}`}>
+            <h4>SSOJet</h4>
+            <p>A sponsored special award for innovative applications built using SSOJet’s authentication infrastructure.</p>
+            <p><strong>Up to $14,220 in annual license value</strong></p>
+            <p>Prizes are awarded as SSOJet Business licenses, valued at $948 per year each.</p>
+          </article>
+        </div>
+      </div>
     </section>
     <QuestCodex {...codex} />
     <section className="shell section" id="sponsors" aria-labelledby="sponsors-heading">
@@ -58,14 +79,8 @@ export async function EventGuide({ world }: { world: ReturnType<typeof publicWor
           </div>
           <p>Prime Sponsor</p>
         </li>
-        <li className={sponsorStyles.frame}>
-          <div className={sponsorStyles.inset}>
-            <img src="/sponsors/craftora.jpeg" alt="Craftora" width={866} height={288} loading="lazy" decoding="async" />
-          </div>
-          <p>Event Hosting Sponsor</p>
-        </li>
       </ul>
-      {content.sponsors && <p className="panel policy-text">{content.sponsors}</p>}
+      {content.sponsors && !/\b(?:craftora|n8n)\b/i.test(content.sponsors) && <p className="panel policy-text">{content.sponsors}</p>}
       {content.judges && <div className="panel stack"><h3>Judges</h3><p className="policy-text">{content.judges}</p></div>}
       {content.mentors && <div className="panel stack"><h3>Mentors</h3><p className="policy-text">{content.mentors}</p></div>}
     </section>
