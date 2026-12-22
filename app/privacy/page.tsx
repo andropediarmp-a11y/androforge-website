@@ -18,6 +18,8 @@ export default function PrivacyPage() {
       <h2>Who handles your information</h2>
       <p>Supabase stores registration and event records. Google Gmail delivers event emails. Cloudflare Turnstile helps prevent automated registrations.
         Authorized organizers can download registration details for event operations. Assigned evaluators can access the submissions they review.</p>
+      <h2>Website analytics</h2>
+      <p>We use Vercel Web Analytics to count visits to the homepage, registration form, and privacy notice. It uses no analytics cookies. We exclude URL query parameters, registration confirmations, login pages, and team and staff dashboards from page-view tracking.</p>
       <h2>Help and privacy requests</h2>
       <p>Email <a href={`mailto:${andropediaSupportEmail}`}>{andropediaSupportEmail}</a> for support or to request access, correction, deletion, or withdrawal of consent.
         If you have a team reference ID, include it so the organizers can find your registration.</p>
