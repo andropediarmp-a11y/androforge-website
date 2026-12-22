@@ -193,6 +193,16 @@
   text-align: center;
 }
 .quest > p:first-of-type { text-align: center; color: #f7d28c; }
+.quest .whatsapp {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  justify-self: center;
+  padding-inline: 14px;
+  text-align: center;
+  font-weight: 700;
+}
+.whatsapp svg { flex: none; }
 .details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

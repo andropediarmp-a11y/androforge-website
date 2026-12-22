@@ -48,6 +48,7 @@ export function registrationProblemRelease(schedule: RegistrationSchedule, regis
 export const normalizeUniversity = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 export const registrationConsentVersion = "androforge-round-one-2027-privacy-v1";
 export const andropediaSupportEmail = "andropedia.rmp@gmail.com";
+export const andropediaWhatsAppCommunity = "https://chat.whatsapp.com/K4XpFaSNfq7J0EJX3w7HPI";
 const label = z.string().trim().min(1).max(120);
 export const teamNameRule = "Use letters, numbers, and spaces only.";
 export const newTeamNameInput = z.string().max(120).refine(

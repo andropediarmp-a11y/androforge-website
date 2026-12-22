@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { api, istDate } from "@/lib/frontend";
-import type { ProjectReceipt, RegistrationResult } from "@/lib/round-workflow";
+import { andropediaWhatsAppCommunity, type ProjectReceipt, type RegistrationResult } from "@/lib/round-workflow";
 import { EventNav } from "../../event";
+import button from "../../minecraft-button.module.css";
 import { useRegistrationReceipt } from "../receipt";
 import { ForgeOathCeremony } from "./forge-oath-ceremony";
 import styles from "./forge-oath.module.css";
@@ -29,6 +30,14 @@ function QuestAcceptedPanel({ team, heading }: {
     <h1 id="quest-heading" tabIndex={-1} ref={heading}>{team ? "Quest Accepted" : "Registration confirmation"}</h1>
     {team ? <>
       <p>Your guild has been formed. Your adventure awaits.</p>
+      <a className={`${button.button} ${button.grass} ${styles.whatsapp}`}
+        href={andropediaWhatsAppCommunity} target="_blank" rel="noreferrer">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+          <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.88-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.88 1.22 3.08c.15.2 2.11 3.22 5.11 4.52.71.31 1.27.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+          <path d="M12.05 0A11.85 11.85 0 0 0 1.78 17.77L.1 23.92l6.3-1.65a11.84 11.84 0 0 0 5.65 1.44h.01a11.85 11.85 0 1 0 0-23.7Zm.01 21.71a9.84 9.84 0 0 1-5.02-1.37l-.36-.21-3.74.98.99-3.64-.23-.37A9.85 9.85 0 1 1 12.06 21.71Z" />
+        </svg>
+        Join the WhatsApp community
+      </a>
       {team.problemsOpenAt && <p className="notice">Round 1 submissions open {istDate(team.problemsOpenAt)} IST.</p>}
       <dl className={styles.details}>
         <div><dt>Team name</dt><dd>{team.name}</dd></div>

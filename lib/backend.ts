@@ -3,7 +3,7 @@ import { createClient, isAuthRetryableFetchError } from "@supabase/supabase-js";
 import QRCode from "qrcode";
 import sharp from "sharp";
 import { z } from "zod";
-import { eventContent, maxProofBytes, paymentInput, proofBucket, turnstileAction } from "./workflow";
+import { currentTrackName, eventContent, maxProofBytes, paymentInput, proofBucket, turnstileAction } from "./workflow";
 import { paymentTermsInput, registrationProblemRelease, type RegistrationSchedule } from "./round-workflow";
 import { participantEmail } from "./email-templates";
 import { outboundEmail } from "./outbound-email";
@@ -247,7 +247,7 @@ export async function deliverEmailJobs(db: Database, teamId?: string) {
   if (claimed.error) throw claimed.error;
   if (!claimed.data.length) return { sent: 0, pending: 0 };
   const { data: jobs, error } = await db.from("email_jobs")
-    .select("id,kind,attempts,payment_reviews(note),project_submissions(stage,version,title,created_at),teams!inner(id,reference_id,name,captain_email,pass_hash,status_token,access_hash,access_version,created_at,payment_deadline,expected_amount_paise,payment_terms,participants(position,name))")
+    .select("id,kind,attempts,payment_reviews(note),project_submissions(stage,version,title,created_at),teams!inner(id,reference_id,name,track,captain_email,pass_hash,status_token,access_hash,access_version,created_at,payment_deadline,expected_amount_paise,payment_terms,participants(position,name))")
     .in("id", claimed.data).eq("lease", lease).is("cancelled_at", null)
     .order("next_attempt_at").order("created_at").order("id");
   if (error) throw error;
@@ -259,7 +259,7 @@ export async function deliverEmailJobs(db: Database, teamId?: string) {
     let providerUnavailable = false;
     try {
       const team = z.object({
-        id: uuid, reference_id: shortTeamReference, name: z.string(), captain_email: z.email(), pass_hash: z.string().nullable(), status_token: uuid,
+        id: uuid, reference_id: shortTeamReference, name: z.string(), track: z.string().nullish(), captain_email: z.email(), pass_hash: z.string().nullable(), status_token: uuid,
         access_hash: z.string().nullable(), access_version: z.number(), payment_deadline: z.string().nullable(),
         created_at: z.string(), expected_amount_paise: z.number().nullable(), payment_terms: paymentTermsInput.nullable(),
         participants: z.array(z.object({ position: z.number(), name: z.string() })),
@@ -296,6 +296,7 @@ export async function deliverEmailJobs(db: Database, teamId?: string) {
       }
       const email = participantEmail(job.kind, {
         name: team.name,
+        track: team.track ? currentTrackName(team.track) : undefined,
         reference: team.reference_id,
         leader: roster.find(member => member.position === 1)?.name,
         members: roster.map(member => member.name + (member.position === 1 ? " — Team Leader" : "")),

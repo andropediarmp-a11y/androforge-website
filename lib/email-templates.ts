@@ -1,3 +1,5 @@
+import { andropediaWhatsAppCommunity, roundTimeline } from "./round-workflow";
+
 type Details = { details: [label: string, value: string][] };
 type Roster = { members: string[] };
 type Emphasized = { segments: TemplateStringsArray; bold: string[] };
@@ -5,6 +7,7 @@ type EmailBlock = string | Details | Roster | Emphasized;
 
 type EmailContext = {
   name: string;
+  track?: string;
   reference: string;
   leader: string | undefined;
   members: string[];
@@ -64,9 +67,68 @@ function renderBlock(block: EmailBlock): { text: string; html: string } {
   };
 }
 
+function registrationEmail({ name, track, reference, leader, members, dashboard, teamCode, problemsOpenAt }: EmailContext) {
+  if (!teamCode) throw new Error("Registration email requires a team code");
+
+  const greeting = renderBlock(leader ? "Hi " + leader + "," : "Hi team leader,");
+  const intro = renderBlock(emphasize`Thanks for registering for ${eventName}! Your four-member team, ${name}, is registered for Round 1.`);
+  const roster = renderBlock({ members });
+  const signIn = "Use your team name and private team code to sign in. Share the code only with your registered teammates.";
+  const roundOne = "Round 1 is free. Choose a problem within your registered domain and submit your idea through the team dashboard.";
+  const timeline = roundTimeline
+    .filter(({ id }) => ["checkpoint", "watchtower", "treasury", "portal"].includes(id))
+    .map(({ title, date }): readonly [string, string] => [title, date]);
+  if (problemsOpenAt) timeline.unshift(["Round 1 submissions open", problemsOpenAt]);
+  const communityLabel = "Join the WhatsApp community";
+  const communityDescription = "Get event updates and reminders from Andropedia.";
+  const help = "Questions? Reply to this email and include your team reference ID.";
+  const closing = "Warm regards,\nThe ANDROFORGE ’27 Organizing Team\nAndropedia, SRM Ramapuram";
+
+  return {
+    subject: eventName + " | Registration confirmed for " + name,
+    textContent: [
+      greeting.text, intro.text,
+      ["Private team code: " + teamCode, "Team reference ID: " + reference, ...(track ? ["Domain: " + track] : [])].join("\n"),
+      roster.text, signIn, roundOne,
+      ["What happens next", ...timeline.map(([title, date], index) => `${index + 1}. ${title} — ${date}`)].join("\n"),
+      "Open your team dashboard: " + dashboard,
+      communityDescription + "\n" + communityLabel + ": " + andropediaWhatsAppCommunity,
+      help, closing,
+    ].join("\n\n"),
+    htmlContent: `<html><body style="margin:0;padding:24px 16px;color:#18212a;background:#fff;font:16px/1.55 Arial,sans-serif">
+      <div style="max-width:700px">
+        ${greeting.html}${intro.html}
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2f4f6;border:1px solid #dce1e6;border-radius:10px">
+          <tr><td style="padding:16px 20px">
+            <div style="color:#465563">Private team code</div>
+            <strong style="display:block;font-size:25px;letter-spacing:1px">${escapeHtml(teamCode)}</strong>
+            <div style="margin-top:10px;color:#465563">Team reference ID</div>
+            <strong style="display:block;font-size:25px;overflow-wrap:anywhere">${escapeHtml(reference)}</strong>
+            ${track ? `<div style="margin-top:10px">Domain: ${escapeHtml(track)}</div>` : ""}
+          </td></tr>
+        </table>
+        ${roster.html}${renderBlock(signIn).html}${renderBlock(roundOne).html}
+        <p style="margin-bottom:8px"><strong>What happens next</strong></p>
+        <ol style="margin-top:0;padding-left:24px">
+          ${timeline.map(([title, date]) => `<li style="margin-bottom:8px"><strong>${escapeHtml(title)}</strong><br>${escapeHtml(date)}</li>`).join("")}
+        </ol>
+        <p><a href="${escapeHtml(dashboard)}" style="color:#1747a6">Open your team dashboard</a></p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#effaf2;border:1px solid #2a9855;border-radius:10px">
+          <tr><td style="padding:16px 20px">
+            <strong>Join our WhatsApp community</strong><br>${communityDescription}<br>
+            <a href="${andropediaWhatsAppCommunity}" style="display:inline-block;margin-top:12px;padding:10px 16px;background:#146c37;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold">${communityLabel}</a>
+          </td></tr>
+        </table>
+        ${renderBlock(help).html}${renderBlock(closing).html}
+      </div>
+    </body></html>`,
+  };
+}
+
 export function participantEmail(kind: string, data: EmailContext) {
+  if (kind === "round_registered") return registrationEmail(data);
   const { name, reference, leader, members, dashboard, paymentPage, entryPassPage,
-    teamCode, problemsOpenAt, submission, invitation, logistics, correctionNote } = data;
+    teamCode, submission, invitation, logistics, correctionNote } = data;
   const invitationDetails = invitation && details(["Fee", invitation.fee], ["Payment deadline", invitation.deadline], ["Refund policy", invitation.refund]);
   const referenceDetails = details(["Team reference ID", reference]);
   let title: string;
@@ -74,20 +136,6 @@ export function participantEmail(kind: string, data: EmailContext) {
   let link: { label: string; url: string } | undefined;
   let closing = signature;
   switch (kind) {
-    case "round_registered":
-      if (!teamCode) throw new Error("Registration email requires a team code");
-      title = "Registration confirmed for " + name;
-      blocks = [
-        emphasize`Your four-member team, ${name}, is registered for Round 1 of ANDROFORGE ’27.`,
-        { members },
-        details(["Private team code", teamCode], ["Team reference ID", reference]),
-        "Use your team name and private team code to sign in at the team dashboard. Share the code only with your registered teammates. If you contact the organizers, include your team reference ID so we can find your registration.",
-        "Round 1 is free to enter. Propose your own solution to a problem within your registered domain. Check your dashboard for submission instructions and deadlines.",
-      ];
-      if (problemsOpenAt) blocks.push("Round 1 submissions open on " + problemsOpenAt + ".");
-      link = { label: "Team dashboard", url: dashboard };
-      closing += "\nAndropedia, SRM Ramapuram";
-      break;
     case "submission_received":
       if (!submission) throw new Error("Submission confirmation requires the submitted revision");
       const round = submission.stage === "final" ? "Final event" : "Round 1";
