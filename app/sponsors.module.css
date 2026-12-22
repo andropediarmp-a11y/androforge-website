@@ -1,0 +1,56 @@
+.display {
+  width: min(100%, 880px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 28px);
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.frame {
+  --highlight: #e3bf89;
+  --edge: #9b6a42;
+  display: grid;
+  gap: 12px;
+  padding: clamp(10px, 2vw, 16px);
+  border: 4px solid;
+  border-color: var(--highlight) #50311f #362419 var(--edge);
+  background: linear-gradient(#392211af, #26160de0), url("/overworld/wood.png") center / 112px;
+  box-shadow: inset 0 0 0 2px #20140e, 0 5px #0e0b09;
+  text-align: center;
+}
+
+.prime {
+  --highlight: #ffdd8c;
+  --edge: #b68842;
+}
+
+.inset {
+  display: grid;
+  place-items: center;
+  min-height: clamp(99px, 15vw, 132px);
+  min-width: 0;
+  padding: 12px;
+  border: 3px solid;
+  border-color: #21170f #684529 #83613e #332015;
+  background: #090807;
+}
+
+.inset img {
+  display: block;
+  width: min(100%, 314px);
+  height: auto;
+}
+
+.prime .inset { background: #fff; }
+
+.frame p {
+  margin: 0;
+  color: #ffe1a7;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .display { grid-template-columns: minmax(0, 1fr); }
+}

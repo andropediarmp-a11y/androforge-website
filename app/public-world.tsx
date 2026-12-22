@@ -10,6 +10,7 @@ import { QuestCodex, type CodexCriterion } from "./quest-codex";
 import { SupportContact } from "./support-contact";
 import { registrationFaq } from "./village-guide/faq.data";
 import { VillageGuideFAQ } from "./village-guide/village-guide";
+import sponsorStyles from "./sponsors.module.css";
 
 export async function publicWorld() {
   await connection();
@@ -48,8 +49,23 @@ export async function EventGuide({ world }: { world: ReturnType<typeof publicWor
       </article>
     </section>
     <QuestCodex {...codex} />
-    <section className="shell section" id="sponsors"><h2>Our sponsors</h2>
-      <p className="panel policy-text">{content.sponsors || "Sponsor announcements are pending."}</p>
+    <section className="shell section" id="sponsors" aria-labelledby="sponsors-heading">
+      <h2 id="sponsors-heading">Our sponsors</h2>
+      <ul className={sponsorStyles.display} role="list">
+        <li className={`${sponsorStyles.frame} ${sponsorStyles.prime}`}>
+          <div className={sponsorStyles.inset}>
+            <img src="/sponsors/osen.webp" alt="Osen" width={704} height={264} loading="lazy" decoding="async" />
+          </div>
+          <p>Prime Sponsor</p>
+        </li>
+        <li className={sponsorStyles.frame}>
+          <div className={sponsorStyles.inset}>
+            <img src="/sponsors/craftora.jpeg" alt="Craftora" width={866} height={288} loading="lazy" decoding="async" />
+          </div>
+          <p>Event Hosting Sponsor</p>
+        </li>
+      </ul>
+      {content.sponsors && <p className="panel policy-text">{content.sponsors}</p>}
       {content.judges && <div className="panel stack"><h3>Judges</h3><p className="policy-text">{content.judges}</p></div>}
       {content.mentors && <div className="panel stack"><h3>Mentors</h3><p className="policy-text">{content.mentors}</p></div>}
     </section>
