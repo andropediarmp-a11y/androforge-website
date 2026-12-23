@@ -193,6 +193,31 @@
   text-align: center;
 }
 .quest > p:first-of-type { text-align: center; color: #f7d28c; }
+.rating {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  border-top: 1px solid #927858;
+  margin-top: 6px;
+  padding-top: 16px;
+}
+.rating legend { font-weight: 700; }
+.rating legend span { color: #d9c5aa; font-weight: 400; }
+.stars { display: flex; flex-wrap: wrap; gap: 4px; }
+.stars label { position: relative; cursor: pointer; }
+.stars input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.stars span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  color: #efcf90;
+  font-size: 2rem;
+  line-height: 1;
+}
+.stars span[data-filled="true"] { color: #ffd66e; }
+.stars input:focus-visible + span { outline: 2px solid #ffd66e; outline-offset: -2px; }
+.rating button:disabled { cursor: default; opacity: .55; }
 .quest .whatsapp {
   display: flex;
   justify-content: center;

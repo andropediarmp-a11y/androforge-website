@@ -9,6 +9,7 @@ import button from "../../minecraft-button.module.css";
 import { codexResources } from "../../quest-codex.data";
 import { useRegistrationReceipt } from "../receipt";
 import { ForgeOathCeremony } from "./forge-oath-ceremony";
+import { DesignRating } from "./design-rating";
 import styles from "./forge-oath.module.css";
 
 type TeamStatus = {
@@ -73,6 +74,7 @@ function QuestAcceptedPanel({ team, heading }: {
       }}>Copy private code</button>}
     </div>
     {message && <p role="status">{message}</p>}
+    {team && <DesignRating key={team.teamReference} token={team.designRatingToken} />}
   </section>;
 }
 

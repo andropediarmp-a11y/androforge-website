@@ -30,6 +30,7 @@ export const roundTimeline = [
 
 export type RegistrationSchedule = { registration_opens_at: string; problems_open_at: string };
 export type RegistrationResult = {
+  designRatingToken?: string;
   teamReference: string;
   name: string;
   track: string;

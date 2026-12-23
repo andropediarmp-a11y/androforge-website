@@ -244,6 +244,28 @@ export async function handleRoundRequest(db: Database, request: Request, action:
     return Response.json({ signedOut: true }, { headers: { "Set-Cookie": sessionCookie(request, null) } });
   }
 
+  if (action === "round/design-rating" && method === "POST") {
+    const input = z.strictObject({
+      rating: z.number().int().min(1).max(5),
+      token: z.string().regex(/^[a-f0-9-]{36}\.[a-f0-9]{64}$/).optional(),
+    }).parse(await readJson(request));
+    let teamId: string;
+    if (input.token) {
+      const [id, signature] = input.token.split(".");
+      if (!uuid.safeParse(id).success ||
+        !timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(signSession("design-rating:" + id), "hex"))) {
+        throw new HttpError(401, "The rating link is invalid");
+      }
+      teamId = id;
+    } else {
+      teamId = (await currentTeam(db, request)).id;
+    }
+    const { error } = await db.from("website_design_ratings")
+      .upsert({ team_id: teamId, rating: input.rating }, { onConflict: "team_id", ignoreDuplicates: true });
+    if (error) throw error;
+    return Response.json({ received: true });
+  }
+
   if (action === "round/register" && method === "POST") {
     const input = submissionInput.extend({
       team: roundTeamInput.optional(), captcha: z.string().max(2048).optional(),
@@ -253,6 +275,7 @@ export async function handleRoundRequest(db: Database, request: Request, action:
       roundSettings(db),
     ]);
     const receipt = (team: NonNullable<typeof existing>): RegistrationResult => ({
+      designRatingToken: team.id + "." + signSession("design-rating:" + team.id),
       teamReference: team.reference_id,
       name: team.name,
       track: currentTrackName(team.track),
