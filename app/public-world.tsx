@@ -79,6 +79,12 @@ export async function EventGuide({ world }: { world: ReturnType<typeof publicWor
           </div>
           <p>Prime Sponsor</p>
         </li>
+        <li className={sponsorStyles.frame}>
+          <div className={sponsorStyles.inset}>
+            <img src="/sponsors/craftora.jpeg" alt="Craftora" width={866} height={288} loading="lazy" decoding="async" />
+          </div>
+          <p>Event Hosting Sponsor</p>
+        </li>
       </ul>
       {content.sponsors && !/\b(?:craftora|n8n)\b/i.test(content.sponsors) && <p className="panel policy-text">{content.sponsors}</p>}
       {content.judges && <div className="panel stack"><h3>Judges</h3><p className="policy-text">{content.judges}</p></div>}

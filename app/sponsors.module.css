@@ -1,5 +1,8 @@
 .display {
-  width: min(100%, 426px);
+  width: min(100%, 880px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 28px);
   margin: 0 auto;
   padding: 0;
   list-style: none;
@@ -46,4 +49,8 @@
   margin: 0;
   color: #ffe1a7;
   font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .display { grid-template-columns: minmax(0, 1fr); }
 }
