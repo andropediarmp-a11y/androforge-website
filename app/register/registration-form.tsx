@@ -154,16 +154,19 @@ export default function RegistrationForm() {
       ...Object.fromEntries(fieldsForMember(index).map(([key]) => [key, textField(form, key + index)])),
       college,
     }));
-    if (step < 2) {
-      for (const index of step === 0 ? [0] : [1, 2, 3]) {
-        const result = roundMemberInput.safeParse(members[index]);
-        if (!result.success) {
-          const key = result.error.issues[0].path[0];
-          element.querySelector<HTMLInputElement>(`[name="${String(key)}${index}"]`)?.focus();
-          setError(`Check the ${fields.find(([name]) => name === key)?.[1].toLowerCase() ?? "details"} for ${index === 0 ? "the team leader" : "member " + (index + 1)}.`);
-          return;
-        }
+    const participantsToCheck = step === 0 ? [0] : step === 1 ? [1, 2, 3] : [0, 1, 2, 3];
+    for (const index of participantsToCheck) {
+      const result = roundMemberInput.safeParse(members[index]);
+      if (!result.success) {
+        const key = result.error.issues[0].path[0];
+        if (step === 2) goTo(index === 0 || key === "college" ? 0 : 1);
+        const fieldIndex = key === "college" ? 0 : index;
+        requestAnimationFrame(() => element.querySelector<HTMLElement>(`[name="${String(key)}${fieldIndex}"]`)?.focus());
+        setError(`Check the ${fields.find(([name]) => name === key)?.[1].toLowerCase() ?? "details"} for ${fieldIndex === 0 ? "the team leader" : "member " + (fieldIndex + 1)}.`);
+        return;
       }
+    }
+    if (step < 2) {
       if (step === 1 && new Set(members.map(member => member.email.toLowerCase())).size !== 4) {
         setError("Use a different email address for each participant.");
         return;
@@ -208,6 +211,7 @@ export default function RegistrationForm() {
       </ol>
       <form className="panel stack enrollment-form" onSubmit={register} noValidate>
       <h2 tabIndex={-1} ref={heading}>Quest {step + 1} of 3 &middot; {quests[step]}</h2>
+      <p>All fields on this step are required.</p>
       {step === 0 && <p>Andropedia uses your team’s details to run the hackathon and contact your team leader.
         Read the <Link href="/privacy" target="_blank" rel="noopener">privacy notice (opens in a new tab)</Link>
         {" "}and share it with your teammates before entering their details.</p>}
