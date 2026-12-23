@@ -6,6 +6,7 @@ import { api, istDate } from "@/lib/frontend";
 import { andropediaWhatsAppCommunity, type ProjectReceipt, type RegistrationResult } from "@/lib/round-workflow";
 import { EventNav } from "../../event";
 import button from "../../minecraft-button.module.css";
+import { codexResources } from "../../quest-codex.data";
 import { useRegistrationReceipt } from "../receipt";
 import { ForgeOathCeremony } from "./forge-oath-ceremony";
 import styles from "./forge-oath.module.css";
@@ -53,6 +54,14 @@ function QuestAcceptedPanel({ team, heading }: {
       <p>{submitted
         ? "Your Round 1 submission is now awaiting evaluation. Shortlisted teams will receive further instructions through their registered email and team dashboard."
         : "Sign in to your team dashboard to submit your Round 1 Google Drive link when submissions are open."}</p>
+      <div className={styles.actions} role="group" aria-label="Round 1 presentation template">
+        <a className={styles.secondary} href={codexResources.presentationTemplate.preview} target="_blank" rel="noopener">
+          Preview template (PDF)<span aria-hidden="true">↗</span>
+        </a>
+        <a className={styles.secondary} href={codexResources.presentationTemplate.download} download>
+          Download template (PPTX)
+        </a>
+      </div>
       {code && <p>Keep the team name and private code to sign in later. The team leader’s confirmation email contains the code.</p>}
     </> : <p>Open your team workspace to check your registration. The team leader’s confirmation email contains the private code.</p>}
     <div className={styles.actions}>
