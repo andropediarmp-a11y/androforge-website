@@ -64,6 +64,7 @@ export const roundMemberInput = z.object({
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{7,22}$/)
     .refine((value) => value.replace(/\D/g, "").length >= 7, "Enter a valid contact number"),
   academicYear: label,
+  department: label,
   college: label,
   rollNumber: label,
 });

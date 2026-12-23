@@ -15,6 +15,7 @@ import { useRegistrationReceipt } from "./receipt";
 const fields = [
   ["name","Full name","text"],["email","Email","email"],["phone","Contact number","tel"],
   ["academicYear","Year of study","text"],["rollNumber","Registration number / student ID","text"],
+  ["department","Department","text"],
   ["college","University","text"],
 ] as const;
 const fieldsForMember = (index: number) => fields.filter(([key]) => index === 0 || key !== "college");
@@ -210,7 +211,7 @@ export default function RegistrationForm() {
       {step === 0 && <p>Andropedia uses your team’s details to run the hackathon and contact your team leader.
         Read the <Link href="/privacy" target="_blank" rel="noopener">privacy notice (opens in a new tab)</Link>
         {" "}and share it with your teammates before entering their details.</p>}
-      {step === 0 && <p>Have each participant’s name, email, phone number, year of study, and student ID ready. The leader enters the university for all four participants.</p>}
+      {step === 0 && <p>Have each participant’s name, email, phone number, department, year of study, and student ID ready. The leader enters the university for all four participants.</p>}
       {step === 1 && <p>All three team members must attend the same university as the team leader.</p>}
       {Array.from({length:4},(_,index)=><fieldset className="participant-fields stack" key={index} hidden={step !== (index === 0 ? 0 : 1)} disabled={busy}>
         <legend>{index===0?"Team leader":"Team member " + (index+1)}</legend>

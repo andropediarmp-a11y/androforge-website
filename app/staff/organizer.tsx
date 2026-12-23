@@ -5,7 +5,18 @@ import { attendanceTime, errorMessage, json, paymentLabels, type TeamRoster } fr
 import { tracks, type EventContent } from "@/lib/workflow";
 import type { StaffApi } from "./operations";
 
-type OrganizerTeam = TeamRoster & { captain_email: string };
+type OrganizerParticipant = TeamRoster["participants"][number] & {
+  college: string | null;
+  academic_year: string | null;
+  department: string | null;
+  email: string | null;
+  phone: string | null;
+  roll_number: string | null;
+};
+type OrganizerTeam = Omit<TeamRoster, "participants"> & {
+  captain_email: string;
+  participants: OrganizerParticipant[];
+};
 type Overview = { teams: number; participants: number; approved: number; pending: number; corrections: number; present: number; tracks: Record<string, number> };
 type Settings = { content: EventContent };
 
@@ -151,13 +162,35 @@ export function Organizer({ request, token, reviewRevision, recordsOnly = false 
           <button className="button secondary compact" type="button" disabled={exporting !== null} onClick={() => void exportCsv("participants")}>Export full roster (CSV)</button>
         </div>
       </form>}
-      {loadingTeams && <p role="status">Loading registrations?</p>}
+      {loadingTeams && <p role="status">Loading registrations…</p>}
       {!loadingTeams && teams.length > 0 && <div className="table-scroll"><table>
-        <thead><tr><th scope="col">Team</th><th scope="col">Captain email</th><th scope="col">Track</th><th scope="col">Payment</th><th scope="col">Attendance</th></tr></thead>
+        <thead><tr><th scope="col">Team</th><th scope="col">Captain email</th><th scope="col">Track</th><th scope="col">Payment</th><th scope="col">Attendance</th><th scope="col">Roster</th></tr></thead>
         <tbody>{teams.map((team) => <tr key={team.id}>
           <th scope="row">{team.name}<small>{team.reference_id}</small></th><td>{team.captain_email}</td><td>{team.track ?? "—"}</td>
           <td>{paymentLabels[team.payment_status]}</td>
           <td>{team.participants.filter((member) => attendanceTime(member.attendance)).length} / {team.participants.length}</td>
+          <td>
+            <details>
+              <summary>View participants ({team.participants.length})</summary>
+              <div className="stack">
+                {team.participants.map((participant) => <article key={participant.id} className="stack">
+                  <h4 className="break-text">{participant.name} · {participant.position === 1 ? "Team leader" : `Member ${participant.position}`}</h4>
+                  <dl className="team-details">
+                    {([
+                      ["University", participant.college],
+                      ["Year of study", participant.academic_year],
+                      ["Department", participant.department],
+                      ["Email", participant.email],
+                      ["Phone", participant.phone],
+                      ["Student ID", participant.roll_number],
+                    ] as const).map(([label, value]) => <div key={label}>
+                      <dt>{label}</dt><dd>{value || "Not provided"}</dd>
+                    </div>)}
+                  </dl>
+                </article>)}
+              </div>
+            </details>
+          </td>
         </tr>)}</tbody>
       </table></div>}
       {!loadingTeams && !error && teams.length === 0 && <p>{filters ? "No teams match these filters." : "No registrations yet."}</p>}

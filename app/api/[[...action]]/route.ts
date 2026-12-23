@@ -214,7 +214,8 @@ async function handle(request: Request, context: Context): Promise<Response> {
       const track = requestedTrack === null ? undefined : z.enum(tracks).parse(currentTrackName(requestedTrack));
       const payment = z.enum(["not_due", "pending", "approved", "needs_correction"]).optional().parse(params.get("payment") ?? undefined);
       const query = db.from("teams")
-        .select(`id,reference_id,name,captain_email,track,payment_status,${roster}`)
+        .select("id,reference_id,name,captain_email,track,payment_status,participants(id,position,name,email,phone,college,department,academic_year,roll_number,attendance(checked_in_at))")
+        .order("position", { referencedTable: "participants" })
         .order("created_at", { ascending: false }).order("id").range(page * 50, page * 50 + 49);
       if (search) {
         const reference = teamReferenceInput.safeParse(search);

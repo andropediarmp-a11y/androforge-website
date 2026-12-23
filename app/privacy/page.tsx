@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <p>Andropedia at SRM Ramapuram uses your team’s information to run ANDROFORGE ’27.</p>
       <h2>What we collect and how we use it</h2>
       <ul>
-        <li>Participant names, email addresses, phone numbers, registration numbers or student IDs, years of study, and the team’s shared university to check eligibility, register teams, and coordinate the event.</li>
+        <li>Participant names, email addresses, phone numbers, registration numbers or student IDs, departments, years of study, and the team’s shared university to check eligibility, register teams, and coordinate the event.</li>
         <li>Team names, selected tracks, and submitted project links to evaluate entries and publish each team’s status in its dashboard.</li>
         <li>For invited teams, payment details and receipt screenshots to verify payments, and participant check-in records to manage venue entry.</li>
       </ul>
