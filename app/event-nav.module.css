@@ -12,13 +12,16 @@
   min-height: var(--landing-nav-height);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: auto minmax(0, max-content);
-  justify-content: space-between;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-areas: "host brand ." "inventory inventory inventory";
   align-items: center;
-  gap: 12px;
+  align-content: center;
+  gap: 6px 8px;
 }
 
 .brand {
+  grid-area: brand;
+  justify-self: start;
   width: max-content;
   min-height: 44px;
   padding: 3px 9px;
@@ -31,8 +34,15 @@
 }
 
 .brand:hover { color: #fff0bd; }
-.brand small { color: #fff0cb; }
-.inventory { min-width: 0; }
+.inventory { grid-area: inventory; min-width: 0; justify-self: center; }
+.host {
+  grid-area: host;
+  justify-self: start;
+  padding: 3px 7px;
+  background: #17130f;
+  border: 2px solid #785c46;
+}
+.host img { display: block; width: 104px; height: auto; }
 .tray {
   display: flex;
   gap: 4px;
@@ -127,24 +137,31 @@
 
 .mobileRegister { display: none; }
 
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .bar {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
     background: linear-gradient(#17120ef5, #21190fd6 89%, transparent);
   }
   .layout {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "host brand register" "inventory inventory inventory";
     align-content: center;
     gap: 2px 8px;
   }
-  .brand { padding-inline: 5px; gap: 6px; }
+  .brand { padding-inline: 5px; }
   .brand :global(.brand-mark) { width: 34px; }
-  .mobileRegister { display: grid; min-width: 84px; font: 700 15px/1 var(--heading); }
-  .inventory { grid-column: 1 / -1; }
+  .mobileRegister { grid-area: register; justify-self: end; display: grid; min-width: 84px; font: 700 15px/1 var(--heading); }
+  .inventory { justify-self: stretch; }
+  .host { padding-inline: 4px; }
+  .host img { width: clamp(54px, 17vw, 92px); }
   .tray { overflow-x: auto; scrollbar-width: none; }
   .tray::-webkit-scrollbar { display: none; }
   .slot { flex-basis: 68px; width: 68px; min-height: 44px; }
   .tooltip { display: none; }
+}
+
+@media (max-width: 380px) {
+  .layout { column-gap: 5px; }
+  .brand :global(.brand-mark) { width: 27px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .slot { transition: none; } }

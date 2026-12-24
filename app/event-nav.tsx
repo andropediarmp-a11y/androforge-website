@@ -120,16 +120,18 @@ export function EventNav({ landing = false }: { landing?: boolean }) {
   }, [landing]);
 
   function showTooltip(slot: HTMLAnchorElement, label: string) {
-    if (!window.matchMedia("(min-width: 801px)").matches) return;
+    if (!window.matchMedia("(min-width: 901px)").matches) return;
     const rect = slot.getBoundingClientRect();
     setTooltip({ label, x: rect.left + rect.width / 2 });
   }
 
   return <header className={`${styles.bar}${landing ? ` ${styles.landing} landing-nav` : ""}`} ref={header}>
     <div className={styles.layout}>
+      <div className={styles.host}>
+        <img src="/srm-ramapuram.webp" alt="SRM Institute of Science and Technology, Chennai Ramapuram" width={800} height={344} />
+      </div>
       <Link className={`brand ${styles.brand}`} href={landing ? "#home" : "/"} aria-label="Andropedia home">
         <img className="brand-mark" src="/andropedia-navbar.webp" width={192} height={162} alt="" />
-        <span>Andropedia<small>SRM Ramapuram</small></span>
       </Link>
       <Link className={`${button.button} ${button.grass} ${styles.mobileRegister}`} href={register.href}>Register</Link>
       <div className={styles.inventory}>

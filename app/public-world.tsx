@@ -73,17 +73,32 @@ export async function EventGuide({ world }: { world: ReturnType<typeof publicWor
     <section className="shell section" id="sponsors" aria-labelledby="sponsors-heading">
       <h2 id="sponsors-heading">Our sponsors</h2>
       <ul className={sponsorStyles.display} role="list">
-        <li className={`${sponsorStyles.frame} ${sponsorStyles.prime}`}>
+        <li className={`${sponsorStyles.frame} ${sponsorStyles.featured} ${sponsorStyles.prime}`}>
           <div className={sponsorStyles.inset}>
             <img src="/sponsors/osen.webp" alt="Osen" width={704} height={264} loading="lazy" decoding="async" />
           </div>
           <p>Prime Sponsor</p>
         </li>
-        <li className={sponsorStyles.frame}>
+        <li className={`${sponsorStyles.frame} ${sponsorStyles.featured}`}>
           <div className={sponsorStyles.inset}>
             <img src="/sponsors/craftora.jpeg" alt="Craftora" width={866} height={288} loading="lazy" decoding="async" />
           </div>
           <p>Event Hosting Sponsor</p>
+        </li>
+        <li className={sponsorStyles.frame}>
+          <div className={sponsorStyles.inset}>
+            <img src="/sponsors/n8n.svg" alt="n8n" width={480} height={96} loading="lazy" decoding="async" />
+          </div>
+        </li>
+        <li className={sponsorStyles.frame}>
+          <div className={sponsorStyles.inset}>
+            <img src="/sponsors/elevenlabs.svg" alt="ElevenLabs" width={694} height={90} loading="lazy" decoding="async" />
+          </div>
+        </li>
+        <li className={sponsorStyles.frame}>
+          <div className={`${sponsorStyles.inset} ${sponsorStyles.light}`}>
+            <img src="/sponsors/ssojet.svg" alt="SSOJet" width={126} height={35} loading="lazy" decoding="async" />
+          </div>
         </li>
       </ul>
       {content.sponsors && !/\b(?:craftora|n8n)\b/i.test(content.sponsors) && <p className="panel policy-text">{content.sponsors}</p>}
