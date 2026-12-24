@@ -31,7 +31,7 @@ function syncRegistrations() {
     });
     if (response.getResponseCode() !== 200) throw new Error("Registration feed returned HTTP " + response.getResponseCode());
     const { columns, rows } = JSON.parse(response.getContentText());
-    if (!Array.isArray(columns) || columns.length !== 8 || !Array.isArray(rows) ||
+    if (!Array.isArray(columns) || ![8, 9].includes(columns.length) || !Array.isArray(rows) ||
         rows.some(row => !Array.isArray(row) || row.length !== columns.length)) {
       throw new Error("Unexpected registration feed format.");
     }

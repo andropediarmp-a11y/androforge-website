@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     const rows: string[][] = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await db.from("teams")
-        .select("reference_id,name,college,captain_email,track,participants(name,college,email,phone,academic_year)")
+        .select("reference_id,name,college,captain_email,track,participants(name,college,email,phone,academic_year,department)")
         .eq("participants.position", 1)
         .order("created_at").order("id").range(offset, offset + pageSize - 1);
       if (error) throw error;
@@ -28,13 +28,16 @@ export async function GET(request: Request) {
         rows.push([
           team.reference_id ?? "", team.name, leader?.name ?? "", leader?.college ?? team.college ?? "",
           leader?.email ?? team.captain_email ?? "", leader?.phone ?? "", leader?.academic_year ?? "",
-          team.track ? currentTrackName(team.track) : "",
+          team.track ? currentTrackName(team.track) : "", leader?.department ?? "",
         ]);
       }
       if (data.length < pageSize) break;
     }
     return Response.json({
-      columns: ["Team ID", "Team name", "Team leader name", "University", "Email", "Phone number", "Year of study", "Domain"],
+      columns: [
+        "Team ID", "Team name", "Team leader name", "University", "Email",
+        "Phone number", "Year of study", "Domain", "Team leader department",
+      ],
       rows,
     }, { headers });
   } catch {
