@@ -140,6 +140,7 @@
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
     background: linear-gradient(#17120ef5, #21190fd6 89%, transparent);
   }
+  .landing { background: #17120e; box-shadow: 0 2px #49392d; }
   .layout {
     grid-template-areas: "host brand register" "inventory inventory inventory";
     align-content: center;

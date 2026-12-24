@@ -4,6 +4,12 @@ import { currentTrackName } from "@/lib/workflow";
 
 export const runtime = "nodejs";
 const headers = { "Cache-Control": "no-store" };
+const registrationDate = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
 
 export async function GET(request: Request) {
   const hash = process.env.REGISTRATION_SHEET_SYNC_SHA256?.trim() ?? "";
@@ -19,7 +25,7 @@ export async function GET(request: Request) {
     const rows: string[][] = [];
     for (let offset = 0; ; offset += pageSize) {
       const { data, error } = await db.from("teams")
-        .select("reference_id,name,college,captain_email,track,participants(name,college,email,phone,academic_year,department)")
+        .select("reference_id,name,college,captain_email,track,created_at,participants(name,college,email,phone,academic_year,department)")
         .eq("participants.position", 1)
         .order("created_at").order("id").range(offset, offset + pageSize - 1);
       if (error) throw error;
@@ -29,6 +35,7 @@ export async function GET(request: Request) {
           team.reference_id ?? "", team.name, leader?.name ?? "", leader?.college ?? team.college ?? "",
           leader?.email ?? team.captain_email ?? "", leader?.phone ?? "", leader?.academic_year ?? "",
           team.track ? currentTrackName(team.track) : "", leader?.department ?? "",
+          registrationDate.format(new Date(team.created_at)),
         ]);
       }
       if (data.length < pageSize) break;
@@ -36,7 +43,7 @@ export async function GET(request: Request) {
     return Response.json({
       columns: [
         "Team ID", "Team name", "Team leader name", "University", "Email",
-        "Phone number", "Year of study", "Domain", "Team leader department",
+        "Phone number", "Year of study", "Domain", "Team leader department", "Registration date (IST)",
       ],
       rows,
     }, { headers });
