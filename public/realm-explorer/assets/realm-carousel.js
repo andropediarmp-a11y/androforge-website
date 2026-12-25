@@ -17,7 +17,7 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
   const track = main.querySelector(".realm-swipe-track");
   const pagination = main.querySelector(".realm-swipe-pages");
   const [previous, next] = main.querySelectorAll(".realm-swipe-arrow");
-  const cards = [], pages = [];
+  const cards = [], pages = [], images = [];
   let active = initialIndex;
   let frame = 0;
 
@@ -40,10 +40,9 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
     const artwork = card.querySelector(".realm-slide-art");
     const enter = card.querySelector(".realm-slide-enter");
     const image = artwork.querySelector("img");
-    image.loading = index === initialIndex ? "eager" : "lazy";
     image.fetchPriority = index === initialIndex ? "high" : "auto";
     image.decoding = "async";
-    image.src = realmArtwork(realm.id, true);
+    images.push(image);
     artwork.setAttribute("aria-label", `Explore ${realm.name}`);
     enter.setAttribute("aria-label", `Enter Realm: ${realm.name}`);
     card.querySelector(".realm-slide-number").textContent = [index + 1, realms.length]
@@ -68,8 +67,14 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
     pages.push(page);
   });
 
+  function loadArtwork(index) {
+    const image = images[index];
+    if (!image.hasAttribute("src")) image.src = realmArtwork(realms[index].id, true);
+  }
+
   function setActive(index) {
     active = index;
+    loadArtwork(index);
     pages.forEach((page, i) => {
       if (i === index) page.setAttribute("aria-current", "true");
       else page.removeAttribute("aria-current");
@@ -84,6 +89,7 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
 
   function goTo(index, behavior = reduceMotion() ? "instant" : "smooth") {
     const nextIndex = Math.max(0, Math.min(cards.length - 1, index));
+    loadArtwork(nextIndex);
     track.scrollTo({ left: leftFor(cards[nextIndex]), behavior });
     if (behavior === "instant") setActive(nextIndex);
   }

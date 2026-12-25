@@ -21,6 +21,12 @@ const config: NextConfig = {
     }, {
       source: "/realm-explorer/index.html",
       headers: [{ key: "Content-Security-Policy", value: documentPolicy("'self'") }],
+    }, {
+      source: "/:asset((?!api/|_next/).+\\.(?:avif|gif|ico|jpe?g|png|svg|webp|ttf|woff2?|mp3|ogg|wav))",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+    }, {
+      source: "/realm-explorer/assets/:asset([\\w-]+\\.(?:js|css|json))",
+      headers: [{ key: "Cache-Control", value: "public, max-age=300" }],
     }];
   },
 };

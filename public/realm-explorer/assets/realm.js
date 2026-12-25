@@ -36,15 +36,9 @@ window.addEventListener("load", reportRealmHeight);
   let pendingSelection = null;
   let carousel, layoutEvents, openingTimer, detailAnimation, entryAnimation, landmark;
   let buttons = [], zones = [];
-  const prefetched = new Map();
   const find = id => realms.findIndex(realm => realm.id === id);
 
   function highlight(id) {
-    if (id && !prefetched.has(id)) {
-      const image = new Image();
-      image.src = realmArtwork(id);
-      prefetched.set(id, image);
-    }
     for (const node of [...buttons, ...zones]) {
       node.classList.toggle("active", (node.dataset.realm || node.dataset.zone) === id);
     }
