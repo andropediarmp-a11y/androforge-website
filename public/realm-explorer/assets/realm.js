@@ -11,7 +11,7 @@ const get = id => document.getElementById(id);
 const dialog = get("realm-dialog");
 
 function realmArtwork(id, mobile = false) {
-  return `assets/${id}-${mobile ? "mobile" : "optimized"}.webp`;
+  return `assets/${id}-${mobile ? "mobile" : "optimized"}.webp?v=2`;
 }
 
 function reportRealmHeight() {

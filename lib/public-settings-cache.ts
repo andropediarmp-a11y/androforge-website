@@ -1,4 +1,4 @@
-export function publicSettingsCache<T>(load: () => Promise<T>, ttl = 20_000) {
+export function publicSettingsCache<T>(load: () => Promise<T>, ttl = 60_000) {
   let current: { expires: number; value: Promise<T> } | undefined;
   return {
     read() {

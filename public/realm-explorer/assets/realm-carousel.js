@@ -29,7 +29,7 @@ function createRealmCarousel(main, realms, openRealm, reduceMotion, initialIndex
     card.setAttribute("aria-label", `${index + 1} of ${realms.length}: ${realm.name}`);
     card.innerHTML = `
       <button class="realm-slide-art" type="button" aria-haspopup="dialog">
-        <img alt="" width="1254" height="1254">
+        <img alt="" width="768" height="768">
       </button>
       <div class="realm-slide-copy">
         <p class="realm-slide-number"></p>

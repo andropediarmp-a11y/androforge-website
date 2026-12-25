@@ -63,13 +63,17 @@
   position: absolute;
   inset: 0;
   display: none;
-  background: url("/cinematic-panorama-optimized.webp") 0 0 / 100% 100% no-repeat;
-  background-image: image-set(url("/cinematic-panorama-optimized.webp") 1x, url("/cinematic-panorama-optimized-2x.webp") 2x);
+  background: url("/cinematic-panorama-optimized.webp?v=2") 0 0 / 100% 100% no-repeat;
+  background-image: image-set(url("/cinematic-panorama-optimized.webp?v=2") 1x, url("/cinematic-panorama-optimized-2x.webp?v=2") 2x);
   mask-image: linear-gradient(to top, #000 5%, transparent 22%);
   transform-origin: center bottom;
 }
 
 .journey[data-motion="on"] .foreground { display: block; }
+
+@media (max-width: 650px) {
+  .foreground { background-image: url("/cinematic-panorama-mobile.webp?v=2"); }
+}
 
 .atmosphere {
   background: radial-gradient(ellipse at 43% 39%, #fff5d61c, transparent 60%),

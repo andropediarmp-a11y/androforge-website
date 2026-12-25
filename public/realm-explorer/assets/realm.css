@@ -112,7 +112,7 @@ html, body, .realm-explorer {
   content: "";
   position: absolute;
   inset: 0;
-  background: url("./master-optimized.webp") center / 100% 100% no-repeat;
+  background: url("./master-optimized.webp?v=2") center / 100% 100% no-repeat;
   filter: contrast(1.44) brightness(.70) saturate(1.08);
   mask-image:
     radial-gradient(ellipse 7% 6% at 9% 52%, #000 44%, transparent 100%),

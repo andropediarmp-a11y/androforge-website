@@ -142,8 +142,8 @@ export function CinematicHero({ navigation, children }: { navigation: ReactNode;
       <div className={styles.visual} aria-hidden="true">
         <div className={styles.camera} ref={cameraRef}>
           <picture>
-            <source media="(max-width: 650px)" srcSet="/cinematic-panorama-mobile.webp" />
-            <img src="/cinematic-panorama-optimized.webp" srcSet="/cinematic-panorama-optimized.webp 1x, /cinematic-panorama-optimized-2x.webp 2x" width={panorama.width} height={panorama.height} alt="" fetchPriority="high" />
+            <source media="(max-width: 650px)" srcSet="/cinematic-panorama-mobile.webp?v=2" />
+            <img src="/cinematic-panorama-optimized.webp?v=2" srcSet="/cinematic-panorama-optimized.webp?v=2 1x, /cinematic-panorama-optimized-2x.webp?v=2 2x" width={panorama.width} height={panorama.height} alt="" fetchPriority="high" />
           </picture>
           <div className={styles.foreground} ref={foregroundRef} />
         </div>
