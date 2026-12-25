@@ -15,7 +15,7 @@ export const chapters = [
     rules: [
       "PDF (preferred) or PPTX, up to eight slides including the cover.",
       "Submit a Google Drive or Google Slides link to the file.",
-      "Include your team name, Team Reference ID and all four member names.",
+      "Include your team name, Team Reference ID and every team member’s name.",
       "Credit external sources. A working prototype is optional.",
     ],
   },
@@ -23,7 +23,7 @@ export const chapters = [
   {
     title: "Eligibility and team rules",
     icon: "◆",
-    introduction: "Round 1 is free. Register exactly four students from the same university and choose one track.",
+    introduction: "Round 1 is free. Register 2 to 4 students from the same university, including the team leader, and choose one track.",
     rules: [
       "Each team must submit one original idea within its registered domain.",
       "Up to 50 teams advance to the 24-hour, in-person hackathon. Up to 10 backup teams join the waitlist in rank order.",

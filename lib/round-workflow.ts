@@ -18,7 +18,7 @@ export const screeningRubric = [
 ] as const;
 
 export const roundTimeline = [
-  { id: "notice-board", title: "Registration", date: "Open now", detail: "Four students from the same university can register together for free." },
+  { id: "notice-board", title: "Registration", date: "Open now", detail: "Teams of 2 to 4 students from the same university can register for free, including the team leader." },
   { id: "library", title: "Round 1 submissions open", date: "23 Dec 2026", at: "2026-12-23T00:00:00+05:30" },
   { id: "checkpoint", title: "Round 1 submissions close", date: "9 Jan 2027, 11:59 PM IST", at: "2027-01-10T00:00:00+05:30" },
   { id: "watchtower", title: "Round 1 results and waitlist notifications", date: "12 Jan 2027", at: "2027-01-12T00:00:00+05:30" },
@@ -70,16 +70,18 @@ export const roundMemberInput = z.object({
   rollNumber: label,
 });
 
+export const registrationTeamSizes = [2, 3, 4] as const;
+
 export const roundTeamInput = z.object({
   name: newTeamNameInput,
   track: z.preprocess(value => typeof value === "string" ? currentTrackName(value) : value, z.enum(tracks)),
-  members: z.tuple([roundMemberInput, roundMemberInput, roundMemberInput, roundMemberInput]),
+  members: z.array(roundMemberInput).min(registrationTeamSizes[0]).max(registrationTeamSizes[2]),
   consent: z.literal(true),
 }).superRefine((team, context) => {
   if (new Set(team.members.map((member) => normalizeUniversity(member.college))).size !== 1) {
-    context.addIssue({ code: "custom", path: ["members"], message: "All four participants must attend the same university" });
+    context.addIssue({ code: "custom", path: ["members"], message: "All participants must attend the same university" });
   }
-  if (new Set(team.members.map((member) => member.email)).size !== 4) {
+  if (new Set(team.members.map((member) => member.email)).size !== team.members.length) {
     context.addIssue({ code: "custom", path: ["members"], message: "Use a different email address for each participant" });
   }
 });

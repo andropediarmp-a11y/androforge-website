@@ -14,7 +14,7 @@ export function registrationFaq({ logistics }: Pick<EventContent, "logistics">):
     {
       id: "eligibility",
       question: "Who can register?",
-      answer: ["Four students from the same university can register together for free."],
+      answer: ["Teams of 2 to 4 students from the same university can register for free. Count the team leader in the team size."],
     },
     {
       id: "open-innovation",

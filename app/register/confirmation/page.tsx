@@ -45,7 +45,7 @@ function QuestAcceptedPanel({ team, heading }: {
         <div><dt>Team name</dt><dd>{team.name}</dd></div>
         <div><dt>Team Reference ID</dt><dd>{team.teamReference}</dd></div>
         <div><dt>Track</dt><dd>{team.track}</dd></div>
-        <div><dt>Members</dt><dd>{team.memberNames.length}/4</dd></div>
+        <div><dt>Members</dt><dd>{team.memberNames.length}</dd></div>
         <div><dt>Registration</dt><dd>Successfully registered</dd></div>
         <div><dt>Round 1 submission</dt><dd>{team.submission === "presentation" ? "Presentation submitted"
           : team.submission === "repository" ? "GitHub link submitted" : "Pending"}</dd></div>

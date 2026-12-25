@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorMessage, json } from "@/lib/frontend";
 import { textField } from "@/lib/round-frontend";
-import { andropediaSupportEmail, newTeamNameInput, roundMemberInput, roundTeamInput, teamNameRule, type RegistrationResult, type RoundPublic } from "@/lib/round-workflow";
+import { andropediaSupportEmail, newTeamNameInput, registrationTeamSizes, roundMemberInput, roundTeamInput, teamNameRule, type RegistrationResult, type RoundPublic } from "@/lib/round-workflow";
 import { currentTrackName, registrationTurnstileAction, resetUploadChallenge, tracks } from "@/lib/workflow";
 
 import { UploadChallenge } from "../upload-challenge";
@@ -23,9 +23,11 @@ const quests = ["Team leader", "Team members", "Track and registration"] as cons
 const years = ["1st year", "2nd year", "3rd year", "4th year"];
 const draftKey = "andropedia.round-one.draft.v1";
 const requestKey = "andropedia.round-one.request.v1";
+const maxTeamSize = registrationTeamSizes[2];
 
 export default function RegistrationForm() {
   const [step, setStep] = useState(0);
+  const [teamSize, setTeamSize] = useState<number>(maxTeamSize);
   const heading = useRef<HTMLHeadingElement>(null);
   const [teamName, setTeamName] = useState("");
   const validTeamName = newTeamNameInput.safeParse(teamName).success;
@@ -49,6 +51,7 @@ export default function RegistrationForm() {
       if (saved) {
         const parsed = JSON.parse(saved) as Record<string,string>;
         setDraft(parsed);
+        setTeamSize(registrationTeamSizes.find(size => String(size) === parsed.teamSize) ?? maxTeamSize);
         setTeamName(parsed.team ?? "");
         setMessage("Draft restored from this browser tab. Submit the form to register your team.");
         const savedTrack = currentTrackName(parsed.track ?? "");
@@ -77,12 +80,13 @@ export default function RegistrationForm() {
   useEffect(() => {
     if (step !== 2) return;
     router.prefetch("/register/confirmation");
+    if (teamSize !== maxTeamSize) return;
     for (const source of Object.values(oathArtwork)) {
       const image = new Image();
       image.fetchPriority = "low";
       image.src = source;
     }
-  }, [router, step]);
+  }, [router, step, teamSize]);
 
   useEffect(() => {
     if (step !== 2 || !validTeamName) return;
@@ -111,8 +115,8 @@ export default function RegistrationForm() {
     if (!form) return;
     try {
       const values = new FormData(form);
-      const names = ["team", ...Array.from({length:4}, (_, index) => fieldsForMember(index).map(([key]) => key + index)).flat()];
-      const details = {track:selectedTrack,...Object.fromEntries(names.map(key=>[key,textField(values,key)]))};
+      const names = ["team", ...Array.from({length:teamSize}, (_, index) => fieldsForMember(index).map(([key]) => key + index)).flat()];
+      const details = {track:selectedTrack,teamSize:String(teamSize),...Object.fromEntries(names.map(key=>[key,textField(values,key)]))};
       sessionStorage.setItem(draftKey,JSON.stringify(details));
       setMessage("Draft saved in this browser tab. Use a private device.");
     } catch { setMessage("This browser could not save the draft."); }
@@ -150,11 +154,12 @@ export default function RegistrationForm() {
       if (!control.closest("[hidden]") && !control.reportValidity()) return;
     }
     const college = textField(form, "college0");
-    const members = Array.from({length:4}, (_, index): Record<string, string> => ({
+    const members = Array.from({length:teamSize}, (_, index): Record<string, string> => ({
       ...Object.fromEntries(fieldsForMember(index).map(([key]) => [key, textField(form, key + index)])),
       college,
     }));
-    const participantsToCheck = step === 0 ? [0] : step === 1 ? [1, 2, 3] : [0, 1, 2, 3];
+    const participantsToCheck = members.map((_, index) => index)
+      .filter(index => step === 2 || (step === 0 ? index === 0 : index > 0));
     for (const index of participantsToCheck) {
       const result = roundMemberInput.safeParse(members[index]);
       if (!result.success) {
@@ -167,7 +172,7 @@ export default function RegistrationForm() {
       }
     }
     if (step < 2) {
-      if (step === 1 && new Set(members.map(member => member.email.toLowerCase())).size !== 4) {
+      if (step === 1 && new Set(members.map(member => member.email.toLowerCase())).size !== members.length) {
         setError("Use a different email address for each participant.");
         return;
       }
@@ -215,9 +220,16 @@ export default function RegistrationForm() {
       {step === 0 && <p>Andropedia uses your team’s details to run the hackathon and contact your team leader.
         Read the <Link href="/privacy" target="_blank" rel="noopener">privacy notice (opens in a new tab)</Link>
         {" "}and share it with your teammates before entering their details.</p>}
-      {step === 0 && <p>Have each participant’s name, email, phone number, department, year of study, and student ID ready. The leader enters the university for all four participants.</p>}
-      {step === 1 && <p>All three team members must attend the same university as the team leader.</p>}
-      {Array.from({length:4},(_,index)=><fieldset className="participant-fields stack" key={index} hidden={step !== (index === 0 ? 0 : 1)} disabled={busy}>
+      {step === 0 && <p>Have each participant’s name, email, phone number, department, year of study, and student ID ready. The leader enters the shared university for the team.</p>}
+      {step === 1 && <>
+        <label className="field">Team size (including the team leader)
+          <select value={teamSize} onChange={event => setTeamSize(Number(event.target.value))} disabled={busy}>
+            {registrationTeamSizes.map(size => <option key={size} value={size}>{size} participants</option>)}
+          </select>
+        </label>
+        <p>All participants must attend the same university as the team leader.</p>
+      </>}
+      {Array.from({length:maxTeamSize},(_,index)=><fieldset className="participant-fields stack" key={index} hidden={index >= teamSize || step !== (index === 0 ? 0 : 1)} disabled={busy || index >= teamSize}>
         <legend>{index===0?"Team leader":"Team member " + (index+1)}</legend>
         <div className="field-grid">{fieldsForMember(index).map(([key,label,type])=><label className="field" key={key}>{label}
           {key === "academicYear" ? <select name={key+index} defaultValue={years.find(year => year === draft[key+index]) ?? ""} required>
