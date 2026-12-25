@@ -71,7 +71,7 @@ function registrationEmail({ name, track, reference, leader, members, dashboard,
   if (!teamCode) throw new Error("Registration email requires a team code");
 
   const greeting = renderBlock(leader ? "Hi " + leader + "," : "Hi team leader,");
-  const intro = renderBlock(emphasize`Thanks for registering for ${eventName}! Your team, ${name}, is registered for Round 1 with ${members.length} members.`);
+  const intro = renderBlock(emphasize`Thanks for registering for ${eventName}! Your team, ${name}, is registered for Round 1 with ${String(members.length)} members.`);
   const roster = renderBlock({ members });
   const signIn = "Use your team name and private team code to sign in. Share the code only with your registered teammates.";
   const roundOne = "Round 1 is free. Choose a problem within your registered domain and submit your idea through the team dashboard.";
